@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLaundry, SERVICE_CATALOG } from '../context/LaundryContext';
+import { useLaundry, getBranchServiceCatalog } from '../context/LaundryContext';
 import { useAuth } from '../context/AuthContext';
 import { 
   ClipboardCheck, 
@@ -69,6 +69,7 @@ export const StaffStation: React.FC = () => {
 
   const branchOrders = getBranchOrders(activeBranchName);
   const branchMachines = getBranchMachines(activeBranchName);
+  const branchServices = getBranchServiceCatalog(activeBranchName);
 
   const activeWashes = branchOrders.filter(o => o.status !== 'Completed');
   const returnsQueue = branchOrders.filter(o => o.status === 'Ready for Pickup');
@@ -119,11 +120,11 @@ export const StaffStation: React.FC = () => {
       <div className="glass-card" style={{ marginBottom: '20px', padding: '16px 20px', borderRadius: '16px' }}>
         <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', marginBottom: '14px' }}>
           <h4 style={{ margin: 0, color: 'var(--brand-primary)', fontSize: '13px', fontWeight: 800, letterSpacing: '0.5px' }}>
-            LAUNDRY SERVICES PRICE LIST
+            {activeBranchName.toUpperCase()} — LAUNDRY SERVICES PRICE LIST
           </h4>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-          {SERVICE_CATALOG.map(s => (
+          {branchServices.map(s => (
             <div 
               key={s.name} 
               style={{ 
@@ -501,7 +502,7 @@ export const StaffStation: React.FC = () => {
       )}
 
       {/* Modals */}
-      <IntakeModal isOpen={showIntakeModal} onClose={() => setShowIntakeModal(false)} />
+      <IntakeModal isOpen={showIntakeModal} onClose={() => setShowIntakeModal(false)} branch={activeBranchName} />
       <ReconcileModal isOpen={showReconcileModal} onClose={() => setShowReconcileModal(false)} />
       <ReturnModal order={selectedReturnOrder} onClose={() => setSelectedReturnOrder(null)} />
       <ProofOfPaymentModal 

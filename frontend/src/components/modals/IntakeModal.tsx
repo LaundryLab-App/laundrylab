@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
-import { useLaundry, SERVICE_CATALOG, BANK_ACCOUNT_DETAILS } from '../../context/LaundryContext';
+import React, { useState, useEffect } from 'react';
+import { useLaundry, getBranchServiceCatalog, BANK_ACCOUNT_DETAILS } from '../../context/LaundryContext';
 import { X, Send, ShoppingBag, Building, CreditCard, Smartphone } from 'lucide-react';
-import { PaymentMethod, PaymentStatus, Order } from '../../types/laundry';
+import { PaymentMethod, PaymentStatus, Order, BranchName } from '../../types/laundry';
 
 interface IntakeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  branch?: BranchName;
 }
 
-export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => {
+export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose, branch }) => {
   const { currentBranch, addOrder, getBranchMachines } = useLaundry();
+  const activeBranch = branch || currentBranch;
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -27,9 +29,15 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
 
   const [successOrder, setSuccessOrder] = useState<Order | null>(null);
 
+  const branchServices = getBranchServiceCatalog(activeBranch);
+
+  useEffect(() => {
+    setSelectedService('');
+  }, [activeBranch]);
+
   if (!isOpen) return null;
 
-  const currentServiceObj = SERVICE_CATALOG.find(s => s.name === selectedService);
+  const currentServiceObj = branchServices.find(s => s.name === selectedService);
   const numWeight = typeof weightOrQty === 'number' ? weightOrQty : 0;
   const totalPrice = currentServiceObj ? numWeight * currentServiceObj.rate : 0;
 
@@ -39,7 +47,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
   const numTowels = typeof towels === 'number' ? towels : 0;
   const totalItemCount = numShirts + numPants + numJackets + numTowels;
 
-  const availableMachines = getBranchMachines(currentBranch);
+  const availableMachines = getBranchMachines(activeBranch);
 
   const formatWhatsAppPhone = (phone: string): string => {
     const digits = phone.replace(/\D/g, '');
@@ -82,7 +90,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
     }
 
     const createdOrder = addOrder({
-      branch: currentBranch,
+      branch: activeBranch,
       staffName: 'Logged Operator',
       machineCode: selectedMachineCode,
       customerName,
@@ -204,7 +212,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
       <div className="modal-content glass-card">
         <div className="modal-header">
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShoppingBag size={20} className="text-primary" /> New Customer Intake — {currentBranch}
+            <ShoppingBag size={20} className="text-primary" /> New Customer Intake — {activeBranch}
           </h3>
           <button className="close-btn" onClick={onClose}><X size={20} /></button>
         </div>
@@ -257,7 +265,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
                 required
               >
                 <option value="">Select Service</option>
-                {SERVICE_CATALOG.map(s => (
+                {branchServices.map(s => (
                   <option key={s.name} value={s.name}>
                     {s.name} (R{s.rate}/{s.unit})
                   </option>

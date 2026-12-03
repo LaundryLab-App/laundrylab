@@ -33,17 +33,40 @@ export const BANK_ACCOUNT_DETAILS = {
   welcomeNotice: 'CASH PAYMENTS WELCOME • PAYSHAP AVAILABLE'
 };
 
-export const SERVICE_CATALOG: ServiceRate[] = [
+const ABSA_NALA_ZURI_GEORGIA_PRICES: ServiceRate[] = [
+  { name: 'Wash, Dry & Iron', rate: 30, unit: 'kg' },
+  { name: 'Wash, Dry & Fold', rate: 25, unit: 'kg' },
+  { name: 'Iron Only', rate: 30, unit: 'kg' },
+  { name: 'Wash Only', rate: 25, unit: 'kg' },
+  { name: 'Dry Only', rate: 30, unit: 'kg' },
+  { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
+];
+
+const ENCORE_AND_CENTURION_PRICES: ServiceRate[] = [
   { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg' },
   { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg' },
   { name: 'Iron Only', rate: 33, unit: 'kg' },
   { name: 'Wash Only', rate: 30, unit: 'kg' },
   { name: 'Dry Only', rate: 30, unit: 'kg' },
   { name: 'Carpet Cleaning', rate: 60, unit: 'kg' },
-  { name: 'Curtain Cleaning', rate: 80, unit: 'kg' },
-  { name: 'Blanket Cleaning', rate: 80, unit: 'kg' },
   { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
 ];
+
+export const SERVICE_CATALOG: ServiceRate[] = ABSA_NALA_ZURI_GEORGIA_PRICES;
+
+export const BRANCH_SERVICE_CATALOGS: Record<BranchName, ServiceRate[]> = {
+  'Absa Towers': ABSA_NALA_ZURI_GEORGIA_PRICES,
+  'Zuri': ABSA_NALA_ZURI_GEORGIA_PRICES,
+  'Nala': ABSA_NALA_ZURI_GEORGIA_PRICES,
+  'The Encore': ENCORE_AND_CENTURION_PRICES,
+  'Georgia': ABSA_NALA_ZURI_GEORGIA_PRICES,
+  'Centurion': ENCORE_AND_CENTURION_PRICES,
+};
+
+/** Returns the active service catalog and rates configured for a given branch. */
+export function getBranchServiceCatalog(branch: BranchName): ServiceRate[] {
+  return BRANCH_SERVICE_CATALOGS[branch] || SERVICE_CATALOG;
+}
 
 const INITIAL_MACHINES: Record<BranchName, Machine[]> = {
   'Absa Towers': [
