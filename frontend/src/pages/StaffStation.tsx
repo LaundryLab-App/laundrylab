@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLaundry, getGroupedServiceCatalog } from '../context/LaundryContext';
+import { useLaundry, SERVICE_CATALOG } from '../context/LaundryContext';
 import { useAuth } from '../context/AuthContext';
 import { 
   ClipboardCheck, 
@@ -117,61 +117,29 @@ export const StaffStation: React.FC = () => {
 
       {/* Real-time Price List Banner */}
       <div className="glass-card" style={{ marginBottom: '20px', padding: '16px 20px', borderRadius: '16px' }}>
-        <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', marginBottom: '14px' }}>
           <h4 style={{ margin: 0, color: 'var(--brand-primary)', fontSize: '13px', fontWeight: 800, letterSpacing: '0.5px' }}>
             LAUNDRY SERVICES PRICE LIST
           </h4>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
-            Hand Wash per kg • Carpets, Slippers, Bags, Duvets & Blankets flat rate
-          </span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '12px' }}>
-          {getGroupedServiceCatalog().map(({ category, items: categoryItems }) => (
-              <div
-                key={category}
-                style={{
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '12px',
-                  padding: '10px 12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px'
-                }}
-              >
-                <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--brand-primary)', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '4px', marginBottom: '2px' }}>
-                  {category.toUpperCase()}
-                </div>
-                {categoryItems.map(s => {
-                  const colonIdx = s.name.indexOf(': ');
-                  const shortLabel = colonIdx !== -1 ? s.name.slice(colonIdx + 2) : s.name;
-                  const priceLabel = s.unit === 'kg'
-                    ? `R${s.rate}/KG`
-                    : s.unit === 'pair'
-                    ? `R${s.rate}/PAIR`
-                    : `R${s.rate}`;
-
-                  return (
-                    <div
-                      key={s.name}
-                      style={{
-                        background: 'var(--mint-surface)',
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--mint-border)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: '11.5px',
-                        gap: '8px'
-                      }}
-                    >
-                      <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{shortLabel.toUpperCase()}</span>
-                      <strong style={{ color: 'var(--text-main)', fontWeight: 800, whiteSpace: 'nowrap' }}>{priceLabel}</strong>
-                    </div>
-                  );
-                })}
-              </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+          {SERVICE_CATALOG.map(s => (
+            <div 
+              key={s.name} 
+              style={{ 
+                background: 'var(--mint-surface)', 
+                padding: '8px 12px', 
+                borderRadius: '10px', 
+                border: '1px solid var(--mint-border)', 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center',
+                fontSize: '11.5px' 
+              }}
+            >
+              <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{s.name.toUpperCase()}</span>
+              <strong style={{ color: 'var(--text-main)', fontWeight: 800 }}>R{s.rate}/{s.unit.toUpperCase()}</strong>
+            </div>
           ))}
         </div>
       </div>

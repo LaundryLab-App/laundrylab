@@ -34,51 +34,16 @@ export const BANK_ACCOUNT_DETAILS = {
 };
 
 export const SERVICE_CATALOG: ServiceRate[] = [
-  // Hand Wash Care (per kg)
-  { name: 'Wash, Dry & Fold', rate: 30, unit: 'kg', category: 'Hand Wash Care' },
-  { name: 'Wash, Dry & Iron', rate: 35, unit: 'kg', category: 'Hand Wash Care' },
-
-  // Carpet Refresh (flat rate per item)
-  { name: 'Carpet Refresh: Bathroom Small', rate: 45, unit: 'item', category: 'Carpet Refresh' },
-  { name: 'Carpet Refresh: Bathroom Large', rate: 55, unit: 'item', category: 'Carpet Refresh' },
-  { name: 'Carpet Refresh: Living Room Small', rate: 180, unit: 'item', category: 'Carpet Refresh' },
-  { name: 'Carpet Refresh: Living Room Large', rate: 250, unit: 'item', category: 'Carpet Refresh' },
-
-  // Slipper Cleaning (flat rate per pair)
-  { name: 'Slipper Cleaning: Low Tops', rate: 65, unit: 'pair', category: 'Slipper Cleaning' },
-  { name: 'Slipper Cleaning: High Tops', rate: 75, unit: 'pair', category: 'Slipper Cleaning' },
-
-  // Bag Refresh (flat rate per item)
-  { name: 'Bag Refresh: Small', rate: 40, unit: 'item', category: 'Bag Refresh' },
-  { name: 'Bag Refresh: Medium', rate: 50, unit: 'item', category: 'Bag Refresh' },
-  { name: 'Bag Refresh: Large', rate: 60, unit: 'item', category: 'Bag Refresh' },
-
-  // Duvet Inners / Comforters (flat rate per item)
-  { name: 'Duvet Inner / Comforter: S/D/Q', rate: 150, unit: 'item', category: 'Duvet Inners / Comforters' },
-  { name: 'Duvet Inner / Comforter: King', rate: 200, unit: 'item', category: 'Duvet Inners / Comforters' },
-  { name: 'Duvet Inner / Comforter: Pillows', rate: 55, unit: 'item', category: 'Duvet Inners / Comforters' },
-
-  // Blankets (flat rate per item)
-  { name: 'Blanket: Throw', rate: 70, unit: 'item', category: 'Blankets' },
-  { name: 'Blanket: D/Q', rate: 180, unit: 'item', category: 'Blankets' },
-  { name: 'Blanket: King 3Ply', rate: 250, unit: 'item', category: 'Blankets' },
-
-  // Additional Services (preserved existing catalog items)
-  { name: 'Iron Only', rate: 33, unit: 'kg', category: 'Additional Services' },
-  { name: 'Wash Only', rate: 30, unit: 'kg', category: 'Additional Services' },
-  { name: 'Dry Only', rate: 30, unit: 'kg', category: 'Additional Services' },
-  { name: 'Curtain Cleaning', rate: 80, unit: 'kg', category: 'Additional Services' },
-  { name: 'Sneaker Wash', rate: 80, unit: 'pair', category: 'Additional Services' },
+  { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg' },
+  { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg' },
+  { name: 'Iron Only', rate: 33, unit: 'kg' },
+  { name: 'Wash Only', rate: 30, unit: 'kg' },
+  { name: 'Dry Only', rate: 30, unit: 'kg' },
+  { name: 'Carpet Cleaning', rate: 60, unit: 'kg' },
+  { name: 'Curtain Cleaning', rate: 80, unit: 'kg' },
+  { name: 'Blanket Cleaning', rate: 80, unit: 'kg' },
+  { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
 ];
-
-/** Groups SERVICE_CATALOG entries by category while preserving catalog order. */
-export function getGroupedServiceCatalog(): { category: string; items: ServiceRate[] }[] {
-  const categories = Array.from(new Set(SERVICE_CATALOG.map(s => s.category || 'Services')));
-  return categories.map(category => ({
-    category,
-    items: SERVICE_CATALOG.filter(s => (s.category || 'Services') === category),
-  }));
-}
 
 const INITIAL_MACHINES: Record<BranchName, Machine[]> = {
   'Absa Towers': [
