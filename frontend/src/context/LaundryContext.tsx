@@ -17,7 +17,7 @@ export const BRANCHES: BranchInfo[] = [
   { name: 'Zuri', address: 'Ground Floor, Zuri Towers', machinesCount: 4, operatorName: 'Ntombi' },
   { name: 'Nala', address: 'Ground Floor, Nala Suites', machinesCount: 4, operatorName: 'Nokulunga' },
   { name: 'The Encore', address: 'Ground Floor, The Encore Plaza', machinesCount: 4, operatorName: 'Smiso' },
-  { name: 'Georgia', address: 'Ground Floor, Georgia House', machinesCount: 4, operatorName: 'Unassigned' },
+  { name: 'The Anthem', address: 'Ground Floor, The Anthem', machinesCount: 4, operatorName: 'Unassigned' },
   { name: 'Centurion', address: 'Ground Floor, Centurion Center', machinesCount: 4, operatorName: 'Olga' },
 ];
 
@@ -33,7 +33,7 @@ export const BANK_ACCOUNT_DETAILS = {
   welcomeNotice: 'CASH PAYMENTS WELCOME • PAYSHAP AVAILABLE'
 };
 
-const ABSA_NALA_ZURI_GEORGIA_PRICES: ServiceRate[] = [
+const ABSA_NALA_ZURI_PRICES: ServiceRate[] = [
   { name: 'Wash, Dry & Iron', rate: 30, unit: 'kg' },
   { name: 'Wash, Dry & Fold', rate: 25, unit: 'kg' },
   { name: 'Iron Only', rate: 30, unit: 'kg' },
@@ -42,7 +42,7 @@ const ABSA_NALA_ZURI_GEORGIA_PRICES: ServiceRate[] = [
   { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
 ];
 
-const ENCORE_AND_CENTURION_PRICES: ServiceRate[] = [
+const ENCORE_CENTURION_ANTHEM_PRICES: ServiceRate[] = [
   { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg' },
   { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg' },
   { name: 'Iron Only', rate: 33, unit: 'kg' },
@@ -52,15 +52,15 @@ const ENCORE_AND_CENTURION_PRICES: ServiceRate[] = [
   { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
 ];
 
-export const SERVICE_CATALOG: ServiceRate[] = ABSA_NALA_ZURI_GEORGIA_PRICES;
+export const SERVICE_CATALOG: ServiceRate[] = ABSA_NALA_ZURI_PRICES;
 
 export const BRANCH_SERVICE_CATALOGS: Record<BranchName, ServiceRate[]> = {
-  'Absa Towers': ABSA_NALA_ZURI_GEORGIA_PRICES,
-  'Zuri': ABSA_NALA_ZURI_GEORGIA_PRICES,
-  'Nala': ABSA_NALA_ZURI_GEORGIA_PRICES,
-  'The Encore': ENCORE_AND_CENTURION_PRICES,
-  'Georgia': ABSA_NALA_ZURI_GEORGIA_PRICES,
-  'Centurion': ENCORE_AND_CENTURION_PRICES,
+  'Absa Towers': ABSA_NALA_ZURI_PRICES,
+  'Zuri': ABSA_NALA_ZURI_PRICES,
+  'Nala': ABSA_NALA_ZURI_PRICES,
+  'The Encore': ENCORE_CENTURION_ANTHEM_PRICES,
+  'The Anthem': ENCORE_CENTURION_ANTHEM_PRICES,
+  'Centurion': ENCORE_CENTURION_ANTHEM_PRICES,
 };
 
 /** Returns the active service catalog and rates configured for a given branch. */
@@ -93,11 +93,11 @@ const INITIAL_MACHINES: Record<BranchName, Machine[]> = {
     { id: 'enc-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
     { id: 'enc-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
   ],
-  'Georgia': [
-    { id: 'geo-w1', code: 'W-01', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
-    { id: 'geo-w2', code: 'W-02', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
-    { id: 'geo-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
-    { id: 'geo-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
+  'The Anthem': [
+    { id: 'ant-w1', code: 'W-01', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
+    { id: 'ant-w2', code: 'W-02', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
+    { id: 'ant-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
+    { id: 'ant-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
   ],
   'Centurion': [
     { id: 'cen-w1', code: 'W-01', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
@@ -138,7 +138,8 @@ const LaundryContext = createContext<LaundryContextType | undefined>(undefined);
 
 export const LaundryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentBranch, setCurrentBranch] = useState<BranchName>(() => {
-    return (localStorage.getItem('laundrylab_branch') as BranchName) || 'Absa Towers';
+    const saved = localStorage.getItem('laundrylab_branch') as BranchName | null;
+    return saved && BRANCH_SERVICE_CATALOGS[saved] ? saved : 'Absa Towers';
   });
 
   const [currentRole, setCurrentRole] = useState<'Operator' | 'Owner'>(() => {
