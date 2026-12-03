@@ -68,7 +68,7 @@ ACCOUNTS = {
     },
     "centurion@laundrylab.com": {
         "id": "usr-centurion",
-        "name": "Unassigned",
+        "name": "Olga",
         "role": "Operator",
         "assignedBranch": "Centurion",
         "email": "centurion@laundrylab.com",
@@ -274,7 +274,7 @@ def get_branches():
             {"name": "Nala", "address": "Ground Floor, Nala Suites", "machines_count": 4, "operator": "Nokulunga"},
             {"name": "The Encore", "address": "Ground Floor, The Encore Plaza", "machines_count": 4, "operator": "Smiso"},
             {"name": "Georgia", "address": "Ground Floor, Georgia House", "machines_count": 4, "operator": "Unassigned"},
-            {"name": "Centurion", "address": "Ground Floor, Centurion Center", "machines_count": 4, "operator": "Unassigned"},
+            {"name": "Centurion", "address": "Ground Floor, Centurion Center", "machines_count": 4, "operator": "Olga"},
         ]
     return {"branches": branches}
 

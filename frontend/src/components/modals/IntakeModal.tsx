@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLaundry, SERVICE_CATALOG, BANK_ACCOUNT_DETAILS } from '../../context/LaundryContext';
+import { useLaundry, SERVICE_CATALOG, getGroupedServiceCatalog, BANK_ACCOUNT_DETAILS } from '../../context/LaundryContext';
 import { X, Send, ShoppingBag, Building, CreditCard, Smartphone } from 'lucide-react';
 import { PaymentMethod, PaymentStatus, Order } from '../../types/laundry';
 
@@ -30,8 +30,22 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
   if (!isOpen) return null;
 
   const currentServiceObj = SERVICE_CATALOG.find(s => s.name === selectedService);
+  const groupedServices = getGroupedServiceCatalog();
   const numWeight = typeof weightOrQty === 'number' ? weightOrQty : 0;
   const totalPrice = currentServiceObj ? numWeight * currentServiceObj.rate : 0;
+
+  const handleServiceChange = (serviceName: string) => {
+    setSelectedService(serviceName);
+    const nextService = SERVICE_CATALOG.find(s => s.name === serviceName);
+    if (!nextService) return;
+    if (nextService.unit === 'item' || nextService.unit === 'pair') {
+      if (weightOrQty === '' || currentServiceObj?.unit === 'kg') {
+        setWeightOrQty(1);
+      }
+    } else if (currentServiceObj && currentServiceObj.unit !== 'kg') {
+      setWeightOrQty('');
+    }
+  };
 
   const numShirts = typeof shirts === 'number' ? shirts : 0;
   const numPants = typeof pants === 'number' ? pants : 0;
@@ -65,6 +79,10 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
     }
     if (!selectedService) {
       alert('Please select a service catalog item.');
+      return;
+    }
+    if (numWeight <= 0) {
+      alert(currentServiceObj?.unit === 'kg' ? 'Please enter a valid weight in kg.' : 'Please enter a valid quantity.');
       return;
     }
     if (!selectedMachineCode) {
@@ -253,26 +271,36 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({ isOpen, onClose }) => 
               <select 
                 className="custom-select"
                 value={selectedService}
-                onChange={e => setSelectedService(e.target.value)}
+                onChange={e => handleServiceChange(e.target.value)}
                 required
               >
                 <option value="">Select Service</option>
-                {SERVICE_CATALOG.map(s => (
-                  <option key={s.name} value={s.name}>
-                    {s.name} (R{s.rate}/{s.unit})
-                  </option>
+                {groupedServices.map(({ category, items }) => (
+                  <optgroup key={category} label={category}>
+                    {items.map(s => (
+                      <option key={s.name} value={s.name}>
+                        {s.name} (R{s.rate}{s.unit === 'item' ? ' each' : `/${s.unit}`})
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </div>
 
             <div className="form-group">
-              <label>Weight (kg) or Pairs</label>
+              <label>
+                {currentServiceObj?.unit === 'pair'
+                  ? 'Pairs (Qty)'
+                  : currentServiceObj?.unit === 'item'
+                  ? 'Quantity (Items)'
+                  : 'Weight (kg)'}
+              </label>
               <input 
                 type="number" 
                 className="custom-input" 
-                step="0.5"
-                min="0"
-                placeholder="0"
+                step={currentServiceObj && currentServiceObj.unit !== 'kg' ? '1' : '0.5'}
+                min={currentServiceObj && currentServiceObj.unit !== 'kg' ? '1' : '0'}
+                placeholder={currentServiceObj && currentServiceObj.unit !== 'kg' ? '1' : '0'}
                 value={weightOrQty}
                 onChange={e => setWeightOrQty(e.target.value === '' ? '' : parseFloat(e.target.value))}
               />

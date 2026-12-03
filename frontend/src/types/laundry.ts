@@ -76,7 +76,7 @@ export interface Order {
   serviceName: string;
   ratePerUnit: number;
   weightOrQty: number; // kg or pairs
-  unit: 'kg' | 'pair';
+  unit: 'kg' | 'pair' | 'item';
   itemsBreakdown: ItemBreakdown;
   totalItemCount: number;
   itemsReturned: number;
@@ -103,7 +103,8 @@ export interface BranchInfo {
 export interface ServiceRate {
   name: string;
   rate: number;
-  unit: 'kg' | 'pair';
+  unit: 'kg' | 'pair' | 'item';
+  category?: string;
 }
 
 export interface DailyBranchRevenue {
