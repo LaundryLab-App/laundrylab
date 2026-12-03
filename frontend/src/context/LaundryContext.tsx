@@ -33,39 +33,71 @@ export const BANK_ACCOUNT_DETAILS = {
   welcomeNotice: 'CASH PAYMENTS WELCOME • PAYSHAP AVAILABLE'
 };
 
-const ABSA_NALA_ZURI_PRICES: ServiceRate[] = [
-  { name: 'Wash, Dry & Iron', rate: 30, unit: 'kg' },
-  { name: 'Wash, Dry & Fold', rate: 25, unit: 'kg' },
-  { name: 'Iron Only', rate: 30, unit: 'kg' },
-  { name: 'Wash Only', rate: 25, unit: 'kg' },
-  { name: 'Dry Only', rate: 30, unit: 'kg' },
-  { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
+const ABSA_NALA_ZURI_CORE_PRICES: ServiceRate[] = [
+  { name: 'Wash, Dry & Iron', rate: 30, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Wash, Dry & Fold', rate: 25, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Iron Only', rate: 30, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Wash Only', rate: 25, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Dry Only', rate: 30, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Sneaker Wash', rate: 80, unit: 'pair', category: 'Laundry Services' },
 ];
 
-const ENCORE_BENCHMARK_ANTHEM_PRICES: ServiceRate[] = [
-  { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg' },
-  { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg' },
-  { name: 'Iron Only', rate: 33, unit: 'kg' },
-  { name: 'Wash Only', rate: 30, unit: 'kg' },
-  { name: 'Dry Only', rate: 30, unit: 'kg' },
-  { name: 'Carpet Cleaning', rate: 60, unit: 'kg' },
-  { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
+const ENCORE_BENCHMARK_ANTHEM_CORE_PRICES: ServiceRate[] = [
+  { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Iron Only', rate: 33, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Wash Only', rate: 30, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Dry Only', rate: 30, unit: 'kg', category: 'Laundry Services' },
+  { name: 'Sneaker Wash', rate: 80, unit: 'pair', category: 'Laundry Services' },
 ];
 
-export const SERVICE_CATALOG: ServiceRate[] = ABSA_NALA_ZURI_PRICES;
+export const ADDITIONAL_SERVICES: ServiceRate[] = [
+  // Card 1: Carpet Refresh
+  { name: 'Carpet Refresh — Bathroom: Small', rate: 45, unit: 'item', category: 'Carpet Refresh' },
+  { name: 'Carpet Refresh — Bathroom: Large', rate: 55, unit: 'item', category: 'Carpet Refresh' },
+  { name: 'Carpet Refresh — Living Room: Small', rate: 180, unit: 'item', category: 'Carpet Refresh' },
+  { name: 'Carpet Refresh — Living Room: Large', rate: 250, unit: 'item', category: 'Carpet Refresh' },
+
+  // Card 2: Slipper Cleaning & Bag Refresh
+  { name: 'Slipper Cleaning — Low Tops', rate: 65, unit: 'pair', category: 'Slipper Cleaning' },
+  { name: 'Slipper Cleaning — High Tops', rate: 75, unit: 'pair', category: 'Slipper Cleaning' },
+  { name: 'Bag Refresh — Small', rate: 40, unit: 'item', category: 'Bag Refresh' },
+  { name: 'Bag Refresh — Medium', rate: 50, unit: 'item', category: 'Bag Refresh' },
+  { name: 'Bag Refresh — Large', rate: 60, unit: 'item', category: 'Bag Refresh' },
+
+  // Card 3: Duvet Inners / Comforters & Blankets
+  { name: 'Duvet Inner / Comforter — S/D/Q', rate: 150, unit: 'item', category: 'Duvet Inners / Comforters' },
+  { name: 'Duvet Inner / Comforter — King', rate: 200, unit: 'item', category: 'Duvet Inners / Comforters' },
+  { name: 'Duvet Inner / Comforter — Pillows', rate: 55, unit: 'item', category: 'Duvet Inners / Comforters' },
+  { name: 'Blanket — Throw', rate: 70, unit: 'item', category: 'Blankets' },
+  { name: 'Blanket — D/Q', rate: 180, unit: 'item', category: 'Blankets' },
+  { name: 'Blanket — King 3Ply', rate: 250, unit: 'item', category: 'Blankets' },
+];
+
+export const SERVICE_CATALOG: ServiceRate[] = [...ABSA_NALA_ZURI_CORE_PRICES, ...ADDITIONAL_SERVICES];
 
 export const BRANCH_SERVICE_CATALOGS: Record<BranchName, ServiceRate[]> = {
-  'Absa Towers': ABSA_NALA_ZURI_PRICES,
-  'Zuri': ABSA_NALA_ZURI_PRICES,
-  'Nala': ABSA_NALA_ZURI_PRICES,
-  'The Encore': ENCORE_BENCHMARK_ANTHEM_PRICES,
-  'The Anthem': ENCORE_BENCHMARK_ANTHEM_PRICES,
-  'The Benchmark': ENCORE_BENCHMARK_ANTHEM_PRICES,
+  'Absa Towers': [...ABSA_NALA_ZURI_CORE_PRICES, ...ADDITIONAL_SERVICES],
+  'Zuri': [...ABSA_NALA_ZURI_CORE_PRICES, ...ADDITIONAL_SERVICES],
+  'Nala': [...ABSA_NALA_ZURI_CORE_PRICES, ...ADDITIONAL_SERVICES],
+  'The Encore': [...ENCORE_BENCHMARK_ANTHEM_CORE_PRICES, ...ADDITIONAL_SERVICES],
+  'The Anthem': [...ENCORE_BENCHMARK_ANTHEM_CORE_PRICES, ...ADDITIONAL_SERVICES],
+  'The Benchmark': [...ENCORE_BENCHMARK_ANTHEM_CORE_PRICES, ...ADDITIONAL_SERVICES],
 };
 
 /** Returns the active service catalog and rates configured for a given branch. */
 export function getBranchServiceCatalog(branch: BranchName): ServiceRate[] {
   return BRANCH_SERVICE_CATALOGS[branch] || SERVICE_CATALOG;
+}
+
+/** Groups a branch's service catalog by category while preserving order. */
+export function getGroupedBranchServiceCatalog(branch: BranchName): { category: string; items: ServiceRate[] }[] {
+  const services = getBranchServiceCatalog(branch);
+  const categories = Array.from(new Set(services.map(s => s.category || 'Laundry Services')));
+  return categories.map(category => ({
+    category,
+    items: services.filter(s => (s.category || 'Laundry Services') === category),
+  }));
 }
 
 const INITIAL_MACHINES: Record<BranchName, Machine[]> = {

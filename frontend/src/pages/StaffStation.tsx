@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLaundry, getBranchServiceCatalog } from '../context/LaundryContext';
+import { useLaundry, getGroupedBranchServiceCatalog, ADDITIONAL_SERVICES } from '../context/LaundryContext';
 import { useAuth } from '../context/AuthContext';
 import { 
   ClipboardCheck, 
@@ -69,7 +69,14 @@ export const StaffStation: React.FC = () => {
 
   const branchOrders = getBranchOrders(activeBranchName);
   const branchMachines = getBranchMachines(activeBranchName);
-  const branchServices = getBranchServiceCatalog(activeBranchName);
+  const groupedServices = getGroupedBranchServiceCatalog(activeBranchName);
+  const coreServices = groupedServices.find(g => g.category === 'Laundry Services')?.items || [];
+
+  const ADDITIONAL_CARD_GROUPS = [
+    { title: 'Carpet Refresh', categories: ['Carpet Refresh'] },
+    { title: 'Footwear & Bags', categories: ['Slipper Cleaning', 'Bag Refresh'] },
+    { title: 'Bedding & Blankets', categories: ['Duvet Inners / Comforters', 'Blankets'] },
+  ];
 
   const activeWashes = branchOrders.filter(o => o.status !== 'Completed');
   const returnsQueue = branchOrders.filter(o => o.status === 'Ready for Pickup');
@@ -117,31 +124,103 @@ export const StaffStation: React.FC = () => {
       </div>
 
       {/* Real-time Price List Banner */}
-      <div className="glass-card" style={{ marginBottom: '20px', padding: '16px 20px', borderRadius: '16px' }}>
-        <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', marginBottom: '14px' }}>
-          <h4 style={{ margin: 0, color: 'var(--brand-primary)', fontSize: '13px', fontWeight: 800, letterSpacing: '0.5px' }}>
+      <div className="glass-card" style={{ marginBottom: '20px', padding: '18px 22px', borderRadius: '16px' }}>
+        <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <h4 style={{ margin: 0, color: 'var(--brand-primary)', fontSize: '13.5px', fontWeight: 800, letterSpacing: '0.5px' }}>
             {activeBranchName.toUpperCase()} — LAUNDRY SERVICES PRICE LIST
           </h4>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
+            Core branch wash rates + shared add-on services
+          </span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-          {branchServices.map(s => (
+
+        {/* Core Branch Services */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px', marginBottom: '18px' }}>
+          {coreServices.map(s => (
             <div 
               key={s.name} 
               style={{ 
                 background: 'var(--mint-surface)', 
-                padding: '8px 12px', 
+                padding: '9px 14px', 
                 borderRadius: '10px', 
                 border: '1px solid var(--mint-border)', 
                 display: 'flex', 
                 justifyContent: 'space-between', 
                 alignItems: 'center',
-                fontSize: '11.5px' 
+                fontSize: '12px' 
               }}
             >
               <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{s.name.toUpperCase()}</span>
-              <strong style={{ color: 'var(--text-main)', fontWeight: 800 }}>R{s.rate}/{s.unit.toUpperCase()}</strong>
+              <strong style={{ color: 'var(--brand-primary)', fontWeight: 800 }}>R{s.rate}/{s.unit.toUpperCase()}</strong>
             </div>
           ))}
+        </div>
+
+        {/* Additional Services (Available Across Every Branch) */}
+        <div style={{ borderTop: '1px dashed var(--border-subtle)', paddingTop: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '6px' }}>
+            <h5 style={{ margin: 0, color: 'var(--brand-accent)', fontSize: '12px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+              Additional Services (All Branches)
+            </h5>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Flat rates per item / pair
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            {ADDITIONAL_CARD_GROUPS.map(card => (
+              <div
+                key={card.title}
+                style={{
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
+                  padding: '12px 14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+                {card.categories.map(heading => {
+                  const items = ADDITIONAL_SERVICES.filter(s => s.category === heading);
+                  return (
+                    <div key={heading}>
+                      <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--brand-primary)', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '4px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                        {heading}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {items.map(s => {
+                          const dashIdx = s.name.indexOf(' — ');
+                          const shortLabel = dashIdx !== -1 ? s.name.slice(dashIdx + 3) : s.name;
+                          const priceLabel = s.unit === 'pair' ? `R${s.rate}/PAIR` : `R${s.rate}`;
+
+                          return (
+                            <div
+                              key={s.name}
+                              style={{
+                                background: '#ffffff',
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid var(--mint-border)',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                fontSize: '11.5px',
+                                gap: '8px'
+                              }}
+                            >
+                              <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{shortLabel.toUpperCase()}</span>
+                              <strong style={{ color: 'var(--text-main)', fontWeight: 800, whiteSpace: 'nowrap' }}>{priceLabel}</strong>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
