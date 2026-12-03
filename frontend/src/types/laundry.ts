@@ -4,7 +4,7 @@ export type BranchName =
   | 'Nala'
   | 'The Encore'
   | 'The Anthem'
-  | 'Centurion';
+  | 'The Benchmark';
 
 export type Role = 'Operator' | 'Supervisor' | 'Owner';
 

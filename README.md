@@ -14,7 +14,7 @@ Modern web application for managing commercial laundromat branches with real-tim
 
 ## 🏢 Features
 
-- **Multi-Branch Operations**: 6 branches (Absa Towers, Zuri, Nala, The Encore, The Anthem, Centurion).
+- **Multi-Branch Operations**: 6 branches (Absa Towers, Zuri, Nala, The Encore, The Anthem, The Benchmark).
 - **Floor Machine Status**: Strict 4 washing machines per branch with dynamic cycle countdowns and automatic ready-state transitions.
 - **Customer Intake Modal**: Auto garment counting, service catalog selection, and WhatsApp tracking link generation.
 - **Payment Verification**: Counter cash/card speedpoint, EFT, PayShap, and proof-of-payment (POP) review workflows.

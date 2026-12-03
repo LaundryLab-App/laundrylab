@@ -16,7 +16,7 @@ export const ACCOUNTS: UserAccount[] = [
   { id: 'usr-zuri', name: 'Ntombi', role: 'Operator', assignedBranch: 'Zuri', email: 'zuri@laundrylab.com', password: 'Zuri@2026' },
   { id: 'usr-nala', name: 'Nokulunga', role: 'Operator', assignedBranch: 'Nala', email: 'nala@laundrylab.com', password: 'Nala@2026' },
   { id: 'usr-anthem', name: 'Unassigned', role: 'Operator', assignedBranch: 'The Anthem', email: 'anthem@laundrylab.com', password: 'Anthem@2026' },
-  { id: 'usr-centurion', name: 'Olga', role: 'Operator', assignedBranch: 'Centurion', email: 'centurion@laundrylab.com', password: 'Centurion@2026' },
+  { id: 'usr-benchmark', name: 'Olga', role: 'Operator', assignedBranch: 'The Benchmark', email: 'benchmark@laundrylab.com', password: 'Benchmark@2026' },
   { id: 'usr-admin', name: 'Mpho (Owner)', role: 'Owner', assignedBranch: 'All Branches', email: 'mpho@laundylab.com', password: 'Mpho@2026' },
 ];
 

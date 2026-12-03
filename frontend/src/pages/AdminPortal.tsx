@@ -135,7 +135,7 @@ export const AdminPortal: React.FC = () => {
       'Nala': { totalRevenue: 0, counterRevenue: 0, eftRevenue: 0, ordersCount: 0 },
       'The Encore': { totalRevenue: 0, counterRevenue: 0, eftRevenue: 0, ordersCount: 0 },
       'The Anthem': { totalRevenue: 0, counterRevenue: 0, eftRevenue: 0, ordersCount: 0 },
-      'Centurion': { totalRevenue: 0, counterRevenue: 0, eftRevenue: 0, ordersCount: 0 },
+      'The Benchmark': { totalRevenue: 0, counterRevenue: 0, eftRevenue: 0, ordersCount: 0 },
     };
 
     monthOrders.forEach(o => {
@@ -173,7 +173,7 @@ export const AdminPortal: React.FC = () => {
         'Nala': 0,
         'The Encore': 0,
         'The Anthem': 0,
-        'Centurion': 0
+        'The Benchmark': 0
       };
 
       map[day] = {
@@ -260,7 +260,7 @@ export const AdminPortal: React.FC = () => {
   };
 
   const exportDailyMatrixCSV = () => {
-    const headers = ['Date', 'Absa Towers (ZAR)', 'Zuri (ZAR)', 'Nala (ZAR)', 'The Encore (ZAR)', 'The Anthem (ZAR)', 'Centurion (ZAR)', 'Counter POS', 'EFT / PayShap', 'Total Daily Intake (ZAR)', 'Orders Count'];
+    const headers = ['Date', 'Absa Towers (ZAR)', 'Zuri (ZAR)', 'Nala (ZAR)', 'The Encore (ZAR)', 'The Anthem (ZAR)', 'The Benchmark (ZAR)', 'Counter POS', 'EFT / PayShap', 'Total Daily Intake (ZAR)', 'Orders Count'];
     const rows = dailyBreakdown.map(d => [
       d.dateStr,
       d.branchRevenues['Absa Towers'].toFixed(2),
@@ -268,7 +268,7 @@ export const AdminPortal: React.FC = () => {
       d.branchRevenues['Nala'].toFixed(2),
       d.branchRevenues['The Encore'].toFixed(2),
       d.branchRevenues['The Anthem'].toFixed(2),
-      d.branchRevenues['Centurion'].toFixed(2),
+      d.branchRevenues['The Benchmark'].toFixed(2),
       d.counterTotal.toFixed(2),
       d.eftTotal.toFixed(2),
       d.totalDayRevenue.toFixed(2),
@@ -547,7 +547,7 @@ export const AdminPortal: React.FC = () => {
                   <th style={{ padding: '12px 10px', textAlign: 'right' }}>Nala</th>
                   <th style={{ padding: '12px 10px', textAlign: 'right' }}>The Encore</th>
                   <th style={{ padding: '12px 10px', textAlign: 'right' }}>The Anthem</th>
-                  <th style={{ padding: '12px 10px', textAlign: 'right' }}>Centurion</th>
+                  <th style={{ padding: '12px 10px', textAlign: 'right' }}>The Benchmark</th>
                   <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: 'var(--text-main)' }}>Day Intake</th>
                   <th style={{ padding: '12px 14px', textAlign: 'center' }}>Breakdown</th>
                 </tr>
@@ -607,8 +607,8 @@ export const AdminPortal: React.FC = () => {
                           R{day.branchRevenues['The Anthem'].toFixed(2)}
                         </td>
 
-                        <td style={{ padding: '12px 10px', textAlign: 'right', color: day.branchRevenues['Centurion'] > 0 ? 'var(--text-main)' : 'var(--text-muted)', fontWeight: day.branchRevenues['Centurion'] > 0 ? 600 : 400 }}>
-                          R{day.branchRevenues['Centurion'].toFixed(2)}
+                        <td style={{ padding: '12px 10px', textAlign: 'right', color: day.branchRevenues['The Benchmark'] > 0 ? 'var(--text-main)' : 'var(--text-muted)', fontWeight: day.branchRevenues['The Benchmark'] > 0 ? 600 : 400 }}>
+                          R{day.branchRevenues['The Benchmark'].toFixed(2)}
                         </td>
 
                         <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 800, color: day.totalDayRevenue > 0 ? 'var(--success)' : 'var(--text-muted)', fontSize: '13.5px' }}>
@@ -905,7 +905,7 @@ export const AdminPortal: React.FC = () => {
                     R{branchBreakdownTotals['The Anthem'].totalRevenue.toFixed(2)}
                   </td>
                   <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--brand-primary)' }}>
-                    R{branchBreakdownTotals['Centurion'].totalRevenue.toFixed(2)}
+                    R{branchBreakdownTotals['The Benchmark'].totalRevenue.toFixed(2)}
                   </td>
                   <td style={{ padding: '14px', textAlign: 'right', color: 'var(--success)', fontSize: '15px' }}>
                     R{monthTotalRevenue.toFixed(2)}

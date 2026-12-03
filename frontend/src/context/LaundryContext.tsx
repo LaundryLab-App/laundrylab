@@ -18,7 +18,7 @@ export const BRANCHES: BranchInfo[] = [
   { name: 'Nala', address: 'Ground Floor, Nala Suites', machinesCount: 4, operatorName: 'Nokulunga' },
   { name: 'The Encore', address: 'Ground Floor, The Encore Plaza', machinesCount: 4, operatorName: 'Smiso' },
   { name: 'The Anthem', address: 'Ground Floor, The Anthem', machinesCount: 4, operatorName: 'Unassigned' },
-  { name: 'Centurion', address: 'Ground Floor, Centurion Center', machinesCount: 4, operatorName: 'Olga' },
+  { name: 'The Benchmark', address: 'Ground Floor, The Benchmark (Centurion)', machinesCount: 4, operatorName: 'Olga' },
 ];
 
 export const BANK_ACCOUNT_DETAILS = {
@@ -42,7 +42,7 @@ const ABSA_NALA_ZURI_PRICES: ServiceRate[] = [
   { name: 'Sneaker Wash', rate: 80, unit: 'pair' },
 ];
 
-const ENCORE_CENTURION_ANTHEM_PRICES: ServiceRate[] = [
+const ENCORE_BENCHMARK_ANTHEM_PRICES: ServiceRate[] = [
   { name: 'Wash, Dry & Iron', rate: 36, unit: 'kg' },
   { name: 'Wash, Dry & Fold', rate: 35, unit: 'kg' },
   { name: 'Iron Only', rate: 33, unit: 'kg' },
@@ -58,9 +58,9 @@ export const BRANCH_SERVICE_CATALOGS: Record<BranchName, ServiceRate[]> = {
   'Absa Towers': ABSA_NALA_ZURI_PRICES,
   'Zuri': ABSA_NALA_ZURI_PRICES,
   'Nala': ABSA_NALA_ZURI_PRICES,
-  'The Encore': ENCORE_CENTURION_ANTHEM_PRICES,
-  'The Anthem': ENCORE_CENTURION_ANTHEM_PRICES,
-  'Centurion': ENCORE_CENTURION_ANTHEM_PRICES,
+  'The Encore': ENCORE_BENCHMARK_ANTHEM_PRICES,
+  'The Anthem': ENCORE_BENCHMARK_ANTHEM_PRICES,
+  'The Benchmark': ENCORE_BENCHMARK_ANTHEM_PRICES,
 };
 
 /** Returns the active service catalog and rates configured for a given branch. */
@@ -99,11 +99,11 @@ const INITIAL_MACHINES: Record<BranchName, Machine[]> = {
     { id: 'ant-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
     { id: 'ant-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
   ],
-  'Centurion': [
-    { id: 'cen-w1', code: 'W-01', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
-    { id: 'cen-w2', code: 'W-02', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
-    { id: 'cen-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
-    { id: 'cen-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
+  'The Benchmark': [
+    { id: 'ben-w1', code: 'W-01', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
+    { id: 'ben-w2', code: 'W-02', type: 'Washing Machine', capacity: '10kg', status: 'Available' },
+    { id: 'ben-w3', code: 'W-03', type: 'Washing Machine', capacity: '12kg', status: 'Available' },
+    { id: 'ben-w4', code: 'W-04', type: 'Washing Machine', capacity: '15kg', status: 'Available' },
   ],
 };
 
