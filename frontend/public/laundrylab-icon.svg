@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="laundrylabGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#0d9488" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#laundrylabGrad)" />
+  <!-- Crisp main sparkle matching LaundryLab brand logo -->
+  <path
+    d="M28 13L31.8 24.2L43 28L31.8 31.8L28 43L24.2 31.8L13 28L24.2 24.2L28 13Z"
+    fill="#ffffff"
+    stroke="#ffffff"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+  <!-- Accent sparkle & bubble -->
+  <path
+    d="M46 37L47.9 42.1L53 44L47.9 45.9L46 51L44.1 45.9L39 44L44.1 42.1L46 37Z"
+    fill="#ccfbf1"
+  />
+  <circle cx="46" cy="18" r="3.2" fill="#99f6e4" />
+</svg>
