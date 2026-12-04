@@ -556,8 +556,8 @@ export const RoleManagementPanel: React.FC = () => {
           }}
         >
           <div
-            className="modal-content"
-            style={{ maxWidth: '500px' }}
+            className="modal-content glass-card"
+            style={{ maxWidth: '520px', padding: '26px' }}
             onMouseDown={e => e.stopPropagation()}
           >
             <div className="modal-header">
@@ -618,14 +618,18 @@ export const RoleManagementPanel: React.FC = () => {
 
               <div className="form-group">
                 <label htmlFor="rm-password">
-                  {modalMode === 'create' ? 'Password' : 'New Password (leave blank to keep current)'}
+                  {modalMode === 'create' ? 'Password' : 'New Password'}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
                     id="rm-password"
                     type={showPassword ? 'text' : 'password'}
                     className="custom-input"
-                    placeholder={modalMode === 'create' ? 'Minimum 4 characters' : '••••••••'}
+                    placeholder={
+                      modalMode === 'create'
+                        ? 'Minimum 4 characters'
+                        : 'Leave blank to keep current password'
+                    }
                     value={formState.password}
                     onChange={e => setFormState(prev => ({ ...prev, password: e.target.value }))}
                     required={modalMode === 'create'}
@@ -768,8 +772,8 @@ export const RoleManagementPanel: React.FC = () => {
           }}
         >
           <div
-            className="modal-content"
-            style={{ maxWidth: '400px' }}
+            className="modal-content glass-card"
+            style={{ maxWidth: '420px', padding: '26px' }}
             onMouseDown={e => e.stopPropagation()}
           >
             <div className="modal-header">
