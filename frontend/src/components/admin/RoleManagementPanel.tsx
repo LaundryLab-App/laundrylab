@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  Building2,
   Edit3,
   Eye,
   EyeOff,
@@ -34,13 +35,14 @@ const EMPTY_FORM: AccountFormState = {
   assignedBranch: 'Absa Towers',
 };
 
+const ROLES_LIST: Role[] = ['Operator', 'Supervisor', 'Owner'];
+
 export const RoleManagementPanel: React.FC = () => {
   const {
     currentUser,
     accounts,
     activeSessions,
     accountsLoading,
-    accountsError,
     refreshAccounts,
     createAccount,
     updateAccount,
@@ -198,7 +200,7 @@ export const RoleManagementPanel: React.FC = () => {
           assignedBranch: normalizedBranch,
         });
         if (!res.success) {
-          setFormError(res.error || 'Could not add staff account.');
+          setFormError(res.error || 'Could not add staff member.');
           return;
         }
         showToast(`Added ${trimmedName} (${normalizedBranch}).`);
@@ -215,7 +217,7 @@ export const RoleManagementPanel: React.FC = () => {
         }
         const res = await updateAccount(editingAccount.id, payload);
         if (!res.success) {
-          setFormError(res.error || 'Could not update staff details.');
+          setFormError(res.error || 'Could not update staff member.');
           return;
         }
         showToast(`Updated ${trimmedName}.`);
@@ -225,25 +227,6 @@ export const RoleManagementPanel: React.FC = () => {
     } finally {
       setIsSavingForm(false);
     }
-  };
-
-  const handleAssignBranch = async (account: UserAccount, nextBranch: BranchAssignment) => {
-    if (account.role === 'Owner' || account.assignedBranch === nextBranch) return;
-
-    setBusyAccountId(account.id);
-    const res = await updateAccount(account.id, { assignedBranch: nextBranch });
-    setBusyAccountId(null);
-
-    if (!res.success) {
-      showToast(res.error || 'Could not update laundromat allocation.', 'error');
-      return;
-    }
-
-    showToast(
-      nextBranch === 'Unassigned'
-        ? `${account.name} unallocated from ${account.assignedBranch}.`
-        : `${account.name} allocated to ${nextBranch}.`
-    );
   };
 
   const handleForceUnlock = async (account: UserAccount) => {
@@ -281,9 +264,14 @@ export const RoleManagementPanel: React.FC = () => {
     return { allowed: true };
   };
 
+  const branchOptions: BranchAssignment[] = [
+    ...BRANCHES.map(b => b.name),
+    'Unassigned',
+  ];
+
   return (
     <div className="glass-card" style={{ padding: '22px 24px' }}>
-      {/* Simple Header Row */}
+      {/* Header Row */}
       <div
         style={{
           display: 'flex',
@@ -348,7 +336,7 @@ export const RoleManagementPanel: React.FC = () => {
             className="btn btn-outline"
             onClick={handleRefresh}
             disabled={isRefreshing || accountsLoading}
-            title="Refresh staff list from server"
+            title="Refresh staff list"
             style={{ padding: '8px 12px', fontSize: '13px' }}
           >
             <RefreshCw
@@ -370,29 +358,7 @@ export const RoleManagementPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Non-blocking sync warning if backend couldn't refresh yet */}
-      {accountsError && (
-        <div
-          style={{
-            background: 'var(--warning-light)',
-            border: '1px solid #fde68a',
-            color: '#92400e',
-            borderRadius: '8px',
-            padding: '10px 14px',
-            marginBottom: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-            fontWeight: 500,
-          }}
-        >
-          <AlertCircle size={16} style={{ color: '#d97706', flexShrink: 0 }} />
-          <span>{accountsError}</span>
-        </div>
-      )}
-
-      {/* Clean Direct Staff Allocation Table */}
+      {/* Staff Allocation Table */}
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
           <thead>
@@ -456,37 +422,30 @@ export const RoleManagementPanel: React.FC = () => {
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px', minWidth: '190px' }}>
-                      {acc.role === 'Owner' ? (
-                        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                          All Branches
-                        </span>
-                      ) : (
-                        <select
-                          aria-label={`Allocated laundromat for ${acc.name}`}
-                          className="custom-select"
-                          value={acc.assignedBranch}
-                          disabled={isBusy}
-                          onChange={e =>
-                            void handleAssignBranch(acc, e.target.value as BranchAssignment)
-                          }
-                          style={{
-                            padding: '6px 10px',
-                            fontSize: '13px',
-                            background:
-                              acc.assignedBranch === 'Unassigned' ? 'var(--warning-light)' : '#ffffff',
-                            borderColor:
-                              acc.assignedBranch === 'Unassigned' ? '#fcd34d' : 'var(--border-subtle)',
-                          }}
-                        >
-                          <option value="Unassigned">Unassigned</option>
-                          {BRANCHES.map(b => (
-                            <option key={b.name} value={b.name}>
-                              {b.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                    <td style={{ padding: '12px' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          padding: acc.assignedBranch === 'Unassigned' ? '3px 10px' : '0',
+                          borderRadius: acc.assignedBranch === 'Unassigned' ? '999px' : undefined,
+                          background: acc.assignedBranch === 'Unassigned' ? 'var(--warning-light)' : 'transparent',
+                          color:
+                            acc.assignedBranch === 'Unassigned'
+                              ? '#92400e'
+                              : acc.assignedBranch === 'All Branches'
+                              ? 'var(--text-secondary)'
+                              : 'var(--text-main)',
+                        }}
+                      >
+                        {acc.assignedBranch !== 'All Branches' && acc.assignedBranch !== 'Unassigned' && (
+                          <Building2 size={14} style={{ color: 'var(--brand-primary)' }} />
+                        )}
+                        {acc.assignedBranch}
+                      </span>
                     </td>
 
                     <td style={{ padding: '12px' }}>
@@ -590,11 +549,16 @@ export const RoleManagementPanel: React.FC = () => {
 
       {/* Add / Edit Staff Modal */}
       {modalMode && (
-        <div className="modal-overlay" onClick={closeModal}>
+        <div
+          className="modal-overlay"
+          onMouseDown={e => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+        >
           <div
             className="modal-content"
-            style={{ maxWidth: '460px' }}
-            onClick={e => e.stopPropagation()}
+            style={{ maxWidth: '500px' }}
+            onMouseDown={e => e.stopPropagation()}
           >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: '18px' }}>
@@ -690,49 +654,92 @@ export const RoleManagementPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label htmlFor="rm-role">Role</label>
-                  <select
-                    id="rm-role"
-                    className="custom-select"
-                    value={formState.role}
-                    onChange={e => handleRoleChangeInForm(e.target.value as Role)}
-                  >
-                    <option value="Operator">Operator</option>
-                    <option value="Supervisor">Supervisor</option>
-                    <option value="Owner">Owner</option>
-                  </select>
+              {/* Role Selector Buttons */}
+              <div className="form-group">
+                <label>Role</label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {ROLES_LIST.map(roleOption => {
+                    const selected = formState.role === roleOption;
+                    return (
+                      <button
+                        key={roleOption}
+                        type="button"
+                        onClick={() => handleRoleChangeInForm(roleOption)}
+                        style={{
+                          padding: '7px 14px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          border: selected ? '1.5px solid var(--brand-primary)' : '1px solid var(--border-subtle)',
+                          background: selected ? 'var(--mint-surface)' : '#ffffff',
+                          color: selected ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {roleOption}
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label htmlFor="rm-branch">Allocated Laundromat</label>
-                  <select
-                    id="rm-branch"
-                    className="custom-select"
-                    value={formState.role === 'Owner' ? 'All Branches' : formState.assignedBranch}
-                    disabled={formState.role === 'Owner'}
-                    onChange={e =>
-                      setFormState(prev => ({
-                        ...prev,
-                        assignedBranch: e.target.value as BranchAssignment,
-                      }))
-                    }
+              {/* Allocated Laundromat Buttons (No Dropdown) */}
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Allocated Laundromat</label>
+                {formState.role === 'Owner' ? (
+                  <div
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      background: 'var(--bg-input)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                    }}
                   >
-                    {formState.role === 'Owner' ? (
-                      <option value="All Branches">All Branches</option>
-                    ) : (
-                      <>
-                        {BRANCHES.map(b => (
-                          <option key={b.name} value={b.name}>
-                            {b.name}
-                          </option>
-                        ))}
-                        <option value="Unassigned">Unassigned</option>
-                      </>
-                    )}
-                  </select>
-                </div>
+                    All Branches (Owner)
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))', gap: '8px' }}>
+                    {branchOptions.map(branchOption => {
+                      const selected = formState.assignedBranch === branchOption;
+                      return (
+                        <button
+                          key={branchOption}
+                          type="button"
+                          onClick={() =>
+                            setFormState(prev => ({
+                              ...prev,
+                              assignedBranch: branchOption,
+                            }))
+                          }
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            border: selected ? '1.5px solid var(--brand-primary)' : '1px solid var(--border-subtle)',
+                            background: selected
+                              ? branchOption === 'Unassigned'
+                                ? 'var(--warning-light)'
+                                : 'var(--mint-surface)'
+                              : '#ffffff',
+                            color: selected
+                              ? branchOption === 'Unassigned'
+                                ? '#92400e'
+                                : 'var(--brand-primary)'
+                              : 'var(--text-secondary)',
+                          }}
+                        >
+                          {branchOption}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '22px' }}>
@@ -754,11 +761,16 @@ export const RoleManagementPanel: React.FC = () => {
 
       {/* Remove Staff Confirmation Modal */}
       {confirmDeleteTarget && (
-        <div className="modal-overlay" onClick={() => !isDeleting && setConfirmDeleteTarget(null)}>
+        <div
+          className="modal-overlay"
+          onMouseDown={e => {
+            if (e.target === e.currentTarget && !isDeleting) setConfirmDeleteTarget(null);
+          }}
+        >
           <div
             className="modal-content"
             style={{ maxWidth: '400px' }}
-            onClick={e => e.stopPropagation()}
+            onMouseDown={e => e.stopPropagation()}
           >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: '17px', color: '#991b1b' }}>

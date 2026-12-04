@@ -269,8 +269,11 @@ def create_account(
     if any(str(a.get("email", "")).lower().strip() == email for a in accounts):
         raise HTTPException(status_code=409, detail=f"An account with username/email '{email}' already exists.")
 
+    custom_id = str(payload.get("id") or "").strip()
+    acc_id = custom_id if (custom_id.startswith("usr-") and len(custom_id) <= 32) else f"usr-{uuid.uuid4().hex[:8]}"
+
     new_acc = {
-        "id": f"usr-{uuid.uuid4().hex[:8]}",
+        "id": acc_id,
         "name": name,
         "role": role,
         "assignedBranch": assigned_branch,
