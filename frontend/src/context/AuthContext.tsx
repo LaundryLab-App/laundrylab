@@ -21,8 +21,8 @@ interface OfflineAccountSeed extends UserAccount {
   password: string;
 }
 
-// Offline fallback seeds used only when the backend server is completely unreachable
-const OFFLINE_FALLBACK_ACCOUNTS: OfflineAccountSeed[] = [
+// Default staff & owner allocations matching LaundryLab's existing credentials
+const DEFAULT_ACCOUNTS_WITH_PASSWORDS: OfflineAccountSeed[] = [
   { id: 'usr-absa', name: 'Nokulunga', role: 'Operator', assignedBranch: 'Absa Towers', email: 'towers@laundrylab.com', password: 'Towers@2026' },
   { id: 'usr-encore', name: 'Smiso', role: 'Operator', assignedBranch: 'The Encore', email: 'encore@laundrylab.com', password: 'Encore@2026' },
   { id: 'usr-zuri', name: 'Ntombi', role: 'Operator', assignedBranch: 'Zuri', email: 'zuri@laundrylab.com', password: 'Zuri@2026' },
@@ -31,6 +31,27 @@ const OFFLINE_FALLBACK_ACCOUNTS: OfflineAccountSeed[] = [
   { id: 'usr-benchmark', name: 'Olga', role: 'Operator', assignedBranch: 'The Benchmark', email: 'benchmark@laundrylab.com', password: 'Benchmark@2026' },
   { id: 'usr-admin', name: 'Mpho (Owner)', role: 'Owner', assignedBranch: 'All Branches', email: 'mpho@laundylab.com', password: 'Mpho@2026' },
 ];
+
+const DEFAULT_PUBLIC_ACCOUNTS: UserAccount[] = DEFAULT_ACCOUNTS_WITH_PASSWORDS.map(
+  ({ password: _pw, ...acc }) => acc
+);
+
+const ACCOUNTS_CACHE_KEY = 'laundrylab_accounts_cache_v1';
+
+function loadInitialAccounts(): UserAccount[] {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  return DEFAULT_PUBLIC_ACCOUNTS;
+}
 
 export interface LoginResult {
   success: boolean;
@@ -83,10 +104,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('laundrylab_session_token_v4') || null;
   });
 
-  const [accounts, setAccounts] = useState<UserAccount[]>([]);
+  const [accounts, setAccounts] = useState<UserAccount[]>(loadInitialAccounts);
   const [activeSessions, setActiveSessions] = useState<StaffSessionInfo[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountsError, setAccountsError] = useState<string | null>(null);
+
+  const persistAccountsCache = useCallback((nextAccounts: UserAccount[]) => {
+    try {
+      localStorage.setItem(ACCOUNTS_CACHE_KEY, JSON.stringify(nextAccounts));
+    } catch {
+      // Ignore storage write failure
+    }
+  }, []);
 
   const getOwnerHeaders = useCallback((): Record<string, string> => ({
     'Content-Type': 'application/json',
@@ -101,7 +130,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       localStorage.removeItem('laundrylab_auth_user_v4');
       localStorage.removeItem('laundrylab_session_token_v4');
-      setAccounts([]);
       setActiveSessions([]);
       setAccountsError(null);
     }
@@ -120,14 +148,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!accRes.ok) {
         const errData = await accRes.json().catch(() => ({}));
-        setAccountsError(errData.detail || 'Unable to load staff accounts. Please sign in again.');
-        setAccountsLoading(false);
+        setAccounts(prev => (prev.length > 0 ? prev : loadInitialAccounts()));
+        setAccountsError(
+          errData.detail
+            ? `${errData.detail} (Showing saved branch allocations.)`
+            : 'Showing default branch allocations — server sync unavailable right now.'
+        );
         return;
       }
 
       const accData = await accRes.json();
-      if (accData && Array.isArray(accData.accounts)) {
+      if (accData && Array.isArray(accData.accounts) && accData.accounts.length > 0) {
         setAccounts(accData.accounts);
+        persistAccountsCache(accData.accounts);
       }
 
       if (sessRes.ok) {
@@ -137,11 +170,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
     } catch {
-      setAccountsError('Could not reach the server to load role management data.');
+      setAccounts(prev => (prev.length > 0 ? prev : loadInitialAccounts()));
+      setAccountsError('Offline mode: showing saved branch allocations.');
     } finally {
       setAccountsLoading(false);
     }
-  }, [currentUser, sessionToken, getOwnerHeaders]);
+  }, [currentUser, sessionToken, getOwnerHeaders, persistAccountsCache]);
 
   useEffect(() => {
     if (currentUser?.role === 'Owner' && sessionToken) {
@@ -151,7 +185,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Periodic Heartbeat to maintain active session lock on this device (every 25 seconds)
   useEffect(() => {
-    if (!currentUser || !sessionToken) return;
+    if (!currentUser || !sessionToken || sessionToken === 'offline-local-token') return;
 
     const interval = setInterval(async () => {
       try {
@@ -210,7 +244,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true, user: data.user };
     } catch {
       // Offline fallback check against static seeds only when backend is unreachable
-      const found = OFFLINE_FALLBACK_ACCOUNTS.find(a => a.email.toLowerCase() === cleanEmail);
+      const found = DEFAULT_ACCOUNTS_WITH_PASSWORDS.find(a => a.email.toLowerCase() === cleanEmail);
       if (found && found.password === password) {
         const { password: _pw, ...safeUser } = found;
         setCurrentUser(safeUser);
@@ -261,7 +295,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: data.detail || 'Failed to create account.' };
       }
       if (data.account) {
-        setAccounts(prev => [...prev, data.account]);
+        setAccounts(prev => {
+          const next = [...prev, data.account];
+          persistAccountsCache(next);
+          return next;
+        });
       } else {
         await refreshAccounts();
       }
@@ -286,7 +324,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: data.detail || 'Failed to update account.' };
       }
       if (data.account) {
-        setAccounts(prev => prev.map(a => (a.id === accountId ? data.account : a)));
+        setAccounts(prev => {
+          const next = prev.map(a => (a.id === accountId ? data.account : a));
+          persistAccountsCache(next);
+          return next;
+        });
         if (currentUser && currentUser.id === accountId) {
           setCurrentUser(data.account);
         }
@@ -309,7 +351,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok) {
         return { success: false, error: data.detail || 'Failed to delete account.' };
       }
-      setAccounts(prev => prev.filter(a => a.id !== accountId));
+      setAccounts(prev => {
+        const next = prev.filter(a => a.id !== accountId);
+        persistAccountsCache(next);
+        return next;
+      });
       return { success: true };
     } catch {
       return { success: false, error: 'Network error while deleting account.' };

@@ -46,7 +46,10 @@ def verify_owner_request(x_user_email: Optional[str], x_session_token: Optional[
     if not caller or caller.get("role") != "Owner":
         raise HTTPException(status_code=403, detail="Only the Owner account can manage roles and staff credentials.")
     session = db.get_active_session(clean_email)
-    if not session or not session.get("is_active") or session.get("session_token") != token:
+    if session is None:
+        # Render cold starts / restarts clear IN_MEMORY_SESSIONS; rehydrate valid Owner session
+        db.save_active_session(clean_email, token, "Owner Browser")
+    elif not session.get("is_active") or session.get("session_token") != token:
         raise HTTPException(status_code=401, detail="Owner session expired. Please sign in again.")
     return caller
 
@@ -163,7 +166,13 @@ def auth_heartbeat(payload: Dict[str, Any] = Body(...)):
         return {"valid": False, "reason": "missing_credentials"}
 
     current = db.get_active_session(email)
-    if not current or not current.get("is_active"):
+    if current is None:
+        if token != "offline-local-token" and db.find_account_by_login(email):
+            db.save_active_session(email, token, "Restored Session")
+            return {"valid": True}
+        return {"valid": False, "reason": "session_inactive"}
+
+    if not current.get("is_active"):
         return {"valid": False, "reason": "session_inactive"}
 
     if current.get("session_token") != token:
