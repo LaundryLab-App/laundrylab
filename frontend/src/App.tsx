@@ -45,7 +45,7 @@ export const App: React.FC = () => {
               <Route 
                 path="/staff" 
                 element={
-                  <ProtectedRoute allowedRoles={['Operator']}>
+                  <ProtectedRoute allowedRoles={['Operator', 'Supervisor']}>
                     <StaffStation />
                   </ProtectedRoute>
                 } 

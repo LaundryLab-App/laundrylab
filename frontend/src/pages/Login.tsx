@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth, ACCOUNTS } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useLaundry } from '../context/LaundryContext';
-import { Sparkles, LogIn, Building2, Shield, UserCheck, KeyRound } from 'lucide-react';
+import { Sparkles, LogIn, KeyRound } from 'lucide-react';
 import { BranchName } from '../types/laundry';
 
 export const Login: React.FC = () => {
@@ -24,26 +24,26 @@ export const Login: React.FC = () => {
     const result = await login(email, password);
     setIsSubmitting(false);
 
-    if (result.success) {
-      const cleanEmail = email.toLowerCase().trim();
-      const found = ACCOUNTS.find(a => a.email.toLowerCase() === cleanEmail);
-      if (found) {
-        if (found.role === 'Owner') {
-          setCurrentRole('Owner');
-          navigate('/admin');
-        } else {
-          setCurrentRole('Operator');
-          setCurrentBranch(found.assignedBranch as BranchName);
-          navigate('/staff');
+    if (result.success && result.user) {
+      if (result.user.role === 'Owner') {
+        setCurrentRole('Owner');
+        navigate('/admin');
+      } else {
+        setCurrentRole('Operator');
+        if (result.user.assignedBranch !== 'Unassigned' && result.user.assignedBranch !== 'All Branches') {
+          setCurrentBranch(result.user.assignedBranch as BranchName);
         }
+        navigate('/staff');
       }
+    } else if (result.success) {
+      navigate('/');
     } else {
       if (result.isLocked) {
         setIsLocked(true);
         setError(result.error || 'This station account is currently active on another device.');
       } else {
         setIsLocked(false);
-        setError(result.error || 'Invalid email or password. Please try again.');
+        setError(result.error || 'Invalid username/email or password. Please try again.');
       }
     }
   };
@@ -81,11 +81,14 @@ export const Login: React.FC = () => {
           )}
 
           <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Employee / Owner Email Address</label>
+            <label htmlFor="login-identifier">Username or Email Address</label>
             <input 
-              type="email" 
+              id="login-identifier"
+              name="identifier"
+              type="text" 
+              autoComplete="username"
               className="custom-input" 
-              placeholder="e.g. mpho@laundylab.com or towers@laundylab.com"
+              placeholder="e.g. mpho@laundylab.com or username"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -93,11 +96,14 @@ export const Login: React.FC = () => {
           </div>
 
           <div className="form-group" style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <label htmlFor="login-password" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <KeyRound size={14} style={{ color: 'var(--text-muted)' }} /> Password
             </label>
             <input 
+              id="login-password"
+              name="password"
               type="password" 
+              autoComplete="current-password"
               className="custom-input" 
               placeholder="••••••••"
               value={password}
@@ -116,30 +122,9 @@ export const Login: React.FC = () => {
           </button>
         </form>
 
-        <hr style={{ borderColor: 'var(--border-color)', margin: '24px 0' }} />
-
-        <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: '8px', padding: '16px', border: '1px solid var(--border-color)' }}>
-          <details style={{ cursor: 'pointer' }}>
-            <summary style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, userSelect: 'none' }}>
-              Show Demo/Testing Credentials
-            </summary>
-            <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
-              {ACCOUNTS.map(acc => (
-                <div key={acc.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '6px', alignItems: 'center' }}>
-                  <div>
-                    <strong style={{ color: 'var(--primary-light)' }}>{acc.name}</strong> 
-                    <span style={{ marginLeft: '4px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                      ({acc.assignedBranch === 'All Branches' ? 'Owner' : acc.assignedBranch})
-                    </span>
-                  </div>
-                  <div>
-                    <code>{acc.email}</code> / <code>{acc.password}</code>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </details>
-        </div>
+        <p style={{ marginTop: '20px', marginBottom: 0, textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+          Staff credentials and laundromat branch assignments are managed in the Owner Portal.
+        </p>
       </div>
     </div>
   );

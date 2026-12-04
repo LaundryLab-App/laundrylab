@@ -1,7 +1,7 @@
 import os
 import json
 import uuid
-from fastapi import FastAPI, HTTPException, Body, Response, status
+from fastapi import FastAPI, HTTPException, Body, Header, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional, Dict, Any
@@ -24,65 +24,31 @@ app.add_middleware(
 
 STATE_FILE = os.path.join(os.path.dirname(__file__), "laundry_state.json")
 
-# Standardized User Accounts (Owner: Mpho, updated Operators)
-ACCOUNTS = {
-    "towers@laundrylab.com": {
-        "id": "usr-absa",
-        "name": "Nokulunga",
-        "role": "Operator",
-        "assignedBranch": "Absa Towers",
-        "email": "towers@laundrylab.com",
-        "password": "Towers@2026"
-    },
-    "encore@laundrylab.com": {
-        "id": "usr-encore",
-        "name": "Smiso",
-        "role": "Operator",
-        "assignedBranch": "The Encore",
-        "email": "encore@laundrylab.com",
-        "password": "Encore@2026"
-    },
-    "zuri@laundrylab.com": {
-        "id": "usr-zuri",
-        "name": "Ntombi",
-        "role": "Operator",
-        "assignedBranch": "Zuri",
-        "email": "zuri@laundrylab.com",
-        "password": "Zuri@2026"
-    },
-    "nala@laundrylab.com": {
-        "id": "usr-nala",
-        "name": "Nokulunga",
-        "role": "Operator",
-        "assignedBranch": "Nala",
-        "email": "nala@laundrylab.com",
-        "password": "Nala@2026"
-    },
-    "anthem@laundrylab.com": {
-        "id": "usr-anthem",
-        "name": "Unassigned",
-        "role": "Operator",
-        "assignedBranch": "The Anthem",
-        "email": "anthem@laundrylab.com",
-        "password": "Anthem@2026"
-    },
-    "benchmark@laundrylab.com": {
-        "id": "usr-benchmark",
-        "name": "Olga",
-        "role": "Operator",
-        "assignedBranch": "The Benchmark",
-        "email": "benchmark@laundrylab.com",
-        "password": "Benchmark@2026"
-    },
-    "mpho@laundylab.com": {
-        "id": "usr-admin",
-        "name": "Mpho (Owner)",
-        "role": "Owner",
-        "assignedBranch": "All Branches",
-        "email": "mpho@laundylab.com",
-        "password": "Mpho@2026"
-    }
-}
+BRANCH_DEFINITIONS = [
+    {"name": "Absa Towers", "address": "Ground Floor, Absa Towers Main", "machines_count": 4},
+    {"name": "Zuri", "address": "Ground Floor, Zuri Towers", "machines_count": 4},
+    {"name": "Nala", "address": "Ground Floor, Nala Suites", "machines_count": 4},
+    {"name": "The Encore", "address": "Ground Floor, The Encore Plaza", "machines_count": 4},
+    {"name": "The Anthem", "address": "Ground Floor, The Anthem", "machines_count": 4},
+    {"name": "The Benchmark", "address": "Ground Floor, The Benchmark (Centurion)", "machines_count": 4},
+]
+
+VALID_BRANCHES = {b["name"] for b in BRANCH_DEFINITIONS} | {"Unassigned", "All Branches"}
+VALID_ROLES = {"Operator", "Supervisor", "Owner"}
+
+def verify_owner_request(x_user_email: Optional[str], x_session_token: Optional[str]) -> Dict[str, Any]:
+    """Ensures administrative role-management endpoints are called by an active authenticated Owner."""
+    clean_email = (x_user_email or "").lower().strip()
+    token = (x_session_token or "").strip()
+    if not clean_email or not token:
+        raise HTTPException(status_code=401, detail="Owner authentication required. Please sign in.")
+    caller = db.find_account_by_login(clean_email)
+    if not caller or caller.get("role") != "Owner":
+        raise HTTPException(status_code=403, detail="Only the Owner account can manage roles and staff credentials.")
+    session = db.get_active_session(clean_email)
+    if not session or not session.get("is_active") or session.get("session_token") != token:
+        raise HTTPException(status_code=401, detail="Owner session expired. Please sign in again.")
+    return caller
 
 @app.on_event("startup")
 def init_db_tables():
@@ -148,13 +114,13 @@ def get_current_state_from_db() -> Dict[str, Any]:
 
 @app.post("/api/auth/login")
 def auth_login(payload: Dict[str, Any] = Body(...)):
-    email = payload.get("email", "").lower().strip()
-    password = payload.get("password", "").strip()
+    email = (payload.get("email") or payload.get("username") or "").lower().strip()
+    password = (payload.get("password") or "").strip()
     device_name = payload.get("deviceName", "Browser / Mobile")
 
-    account = ACCOUNTS.get(email)
-    if not account or account["password"] != password:
-        raise HTTPException(status_code=401, detail="Invalid email or password. Please try again.")
+    account = db.find_account_by_login(email)
+    if not account or account.get("password") != password:
+        raise HTTPException(status_code=401, detail="Invalid username/email or password. Please try again.")
 
     # Check for active existing session (First-device priority rule)
     existing_session = db.get_active_session(email)
@@ -183,16 +149,9 @@ def auth_login(payload: Dict[str, Any] = Body(...)):
     new_token = str(uuid.uuid4())
     db.save_active_session(email, new_token, device_name)
 
-    user_info = {
-        "id": account["id"],
-        "name": account["name"],
-        "role": account["role"],
-        "assignedBranch": account["assignedBranch"],
-        "email": account["email"]
-    }
     return {
         "success": True,
-        "user": user_info,
+        "user": db.sanitize_account(account),
         "sessionToken": new_token
     }
 
@@ -223,15 +182,24 @@ def auth_logout(payload: Dict[str, Any] = Body(...)):
     return {"success": True}
 
 @app.post("/api/auth/admin-force-unlock")
-def admin_force_unlock(payload: Dict[str, Any] = Body(...)):
+def admin_force_unlock(
+    payload: Dict[str, Any] = Body(...),
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
     """Allows Owner/Admin to unlock any branch if tablet was shut down without logging out."""
+    verify_owner_request(x_user_email, x_session_token)
     email = payload.get("email", "").lower().strip()
     db.clear_session(email)
     return {"success": True, "message": f"Session lock successfully released for {email}"}
 
 @app.get("/api/auth/sessions")
-def get_all_sessions():
+def get_all_sessions(
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
     """Returns all session statuses for Owner administration overview."""
+    verify_owner_request(x_user_email, x_session_token)
     sessions = db.get_all_active_sessions()
     now_dt = datetime.now(timezone.utc)
     results = []
@@ -253,6 +221,149 @@ def get_all_sessions():
         })
     return {"sessions": results}
 
+# ----------------- ROLE & STAFF ACCOUNT MANAGEMENT (OWNER ONLY) -----------------
+
+@app.get("/api/accounts")
+def list_accounts(
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
+    verify_owner_request(x_user_email, x_session_token)
+    accounts = db.fetch_accounts()
+    return {"accounts": [db.sanitize_account(a) for a in accounts]}
+
+@app.post("/api/accounts")
+def create_account(
+    payload: Dict[str, Any] = Body(...),
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
+    caller = verify_owner_request(x_user_email, x_session_token)
+    name = (payload.get("name") or "").strip()
+    email = (payload.get("email") or "").lower().strip()
+    password = (payload.get("password") or "").strip()
+    role = (payload.get("role") or "Operator").strip()
+    assigned_branch = (payload.get("assignedBranch") or "Unassigned").strip()
+
+    if not name or not email or not password:
+        raise HTTPException(status_code=400, detail="Full name, username/email, and password are required.")
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+    if role not in VALID_ROLES:
+        raise HTTPException(status_code=400, detail="Invalid role specified.")
+    if role == "Owner":
+        assigned_branch = "All Branches"
+    elif assigned_branch not in VALID_BRANCHES or assigned_branch == "All Branches":
+        raise HTTPException(status_code=400, detail="Invalid branch assignment for staff role.")
+
+    accounts = db.fetch_accounts()
+    if any(str(a.get("email", "")).lower().strip() == email for a in accounts):
+        raise HTTPException(status_code=409, detail=f"An account with username/email '{email}' already exists.")
+
+    new_acc = {
+        "id": f"usr-{uuid.uuid4().hex[:8]}",
+        "name": name,
+        "role": role,
+        "assignedBranch": assigned_branch,
+        "email": email,
+        "password": password,
+    }
+    accounts.append(new_acc)
+    db.save_accounts(accounts, updated_by=caller.get("name", "Mpho (Owner)"))
+    return {"success": True, "account": db.sanitize_account(new_acc)}
+
+@app.put("/api/accounts/{account_id}")
+def update_account(
+    account_id: str,
+    payload: Dict[str, Any] = Body(...),
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
+    caller = verify_owner_request(x_user_email, x_session_token)
+    accounts = db.fetch_accounts()
+    target_idx = next((i for i, a in enumerate(accounts) if str(a.get("id")) == account_id), None)
+    if target_idx is None:
+        raise HTTPException(status_code=404, detail="Account not found.")
+
+    target = dict(accounts[target_idx])
+    old_email = str(target.get("email", "")).lower().strip()
+    old_role = target.get("role")
+    old_branch = target.get("assignedBranch")
+
+    new_name = (payload.get("name") if payload.get("name") is not None else target.get("name", "")).strip()
+    new_email = (payload.get("email") if payload.get("email") is not None else target.get("email", "")).lower().strip()
+    new_role = (payload.get("role") if payload.get("role") is not None else target.get("role", "Operator")).strip()
+    new_branch = (payload.get("assignedBranch") if payload.get("assignedBranch") is not None else target.get("assignedBranch", "Unassigned")).strip()
+    new_password = (payload.get("password") or "").strip()
+
+    if not new_name or not new_email:
+        raise HTTPException(status_code=400, detail="Name and username/email cannot be empty.")
+    if new_role not in VALID_ROLES:
+        raise HTTPException(status_code=400, detail="Invalid role specified.")
+    if new_role == "Owner":
+        new_branch = "All Branches"
+    elif new_branch not in VALID_BRANCHES or new_branch == "All Branches":
+        raise HTTPException(status_code=400, detail="Invalid branch assignment.")
+    if new_password and len(new_password) < 4:
+        raise HTTPException(status_code=400, detail="New password must be at least 4 characters.")
+
+    if target.get("id") == caller.get("id") and new_role != "Owner":
+        raise HTTPException(status_code=400, detail="You cannot remove Owner privileges from your own active session.")
+
+    if target.get("role") == "Owner" and new_role != "Owner":
+        owner_count = sum(1 for a in accounts if a.get("role") == "Owner")
+        if owner_count <= 1:
+            raise HTTPException(status_code=400, detail="At least one Owner account must remain.")
+
+    if any(str(a.get("id")) != account_id and str(a.get("email", "")).lower().strip() == new_email for a in accounts):
+        raise HTTPException(status_code=409, detail=f"Username/email '{new_email}' is already used by another account.")
+
+    target["name"] = new_name
+    target["email"] = new_email
+    target["role"] = new_role
+    target["assignedBranch"] = new_branch
+    if new_password:
+        target["password"] = new_password
+
+    accounts[target_idx] = target
+    db.save_accounts(accounts, updated_by=caller.get("name", "Mpho (Owner)"))
+
+    if old_email != new_email:
+        old_sess = db.get_active_session(old_email)
+        db.clear_session(old_email)
+        if target.get("id") == caller.get("id") and x_session_token:
+            device = old_sess.get("device_name", "Owner Browser") if old_sess else "Owner Browser"
+            db.save_active_session(new_email, x_session_token, device)
+    elif target.get("id") != caller.get("id") and (
+        old_role != new_role or old_branch != new_branch or bool(new_password)
+    ):
+        db.clear_session(new_email)
+
+    return {"success": True, "account": db.sanitize_account(target)}
+
+@app.delete("/api/accounts/{account_id}")
+def delete_account(
+    account_id: str,
+    x_user_email: Optional[str] = Header(default=None),
+    x_session_token: Optional[str] = Header(default=None),
+):
+    caller = verify_owner_request(x_user_email, x_session_token)
+    accounts = db.fetch_accounts()
+    target = next((a for a in accounts if str(a.get("id")) == account_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Account not found.")
+    if target.get("id") == caller.get("id"):
+        raise HTTPException(status_code=400, detail="You cannot delete the currently signed-in Owner account.")
+    if target.get("role") == "Owner":
+        owner_count = sum(1 for a in accounts if a.get("role") == "Owner")
+        if owner_count <= 1:
+            raise HTTPException(status_code=400, detail="Cannot delete the last remaining Owner account.")
+
+    updated_accounts = [a for a in accounts if str(a.get("id")) != account_id]
+    db.clear_session(str(target.get("email", "")))
+    db.save_accounts(updated_accounts, updated_by=caller.get("name", "Mpho (Owner)"))
+    return {"success": True}
+
 # ----------------- STANDARD LAUNDRYLAB ENDPOINTS -----------------
 
 @app.get("/api/health")
@@ -266,16 +377,22 @@ def health_check():
 
 @app.get("/api/branches")
 def get_branches():
-    branches = db.fetch_branches()
-    if not branches:
-        branches = [
-            {"name": "Absa Towers", "address": "Ground Floor, Absa Towers Main", "machines_count": 4, "operator": "Nokulunga"},
-            {"name": "Zuri", "address": "Ground Floor, Zuri Towers", "machines_count": 4, "operator": "Ntombi"},
-            {"name": "Nala", "address": "Ground Floor, Nala Suites", "machines_count": 4, "operator": "Nokulunga"},
-            {"name": "The Encore", "address": "Ground Floor, The Encore Plaza", "machines_count": 4, "operator": "Smiso"},
-            {"name": "The Anthem", "address": "Ground Floor, The Anthem", "machines_count": 4, "operator": "Unassigned"},
-            {"name": "The Benchmark", "address": "Ground Floor, The Benchmark (Centurion)", "machines_count": 4, "operator": "Olga"},
+    accounts = db.fetch_accounts()
+    branches = []
+    for b in BRANCH_DEFINITIONS:
+        assigned_staff = [
+            a.get("name") for a in accounts
+            if a.get("role") != "Owner"
+            and a.get("assignedBranch") == b["name"]
+            and a.get("name")
+            and a.get("name") != "Unassigned"
         ]
+        branches.append({
+            "name": b["name"],
+            "address": b["address"],
+            "machines_count": b["machines_count"],
+            "operator": ", ".join(assigned_staff) if assigned_staff else "Unassigned"
+        })
     return {"branches": branches}
 
 @app.get("/api/state")

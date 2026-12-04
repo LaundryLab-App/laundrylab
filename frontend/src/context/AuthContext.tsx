@@ -1,16 +1,28 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { BranchName, Role } from '../types/laundry';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { BranchName, Role, StaffSessionInfo } from '../types/laundry';
 
 export interface UserAccount {
   id: string;
   name: string;
   role: Role;
-  assignedBranch: BranchName | 'All Branches';
+  assignedBranch: BranchName | 'All Branches' | 'Unassigned';
   email: string;
-  password?: string;
 }
 
-export const ACCOUNTS: UserAccount[] = [
+export interface AccountUpsertPayload {
+  name: string;
+  email: string;
+  password?: string;
+  role: Role;
+  assignedBranch: BranchName | 'All Branches' | 'Unassigned';
+}
+
+interface OfflineAccountSeed extends UserAccount {
+  password: string;
+}
+
+// Offline fallback seeds used only when the backend server is completely unreachable
+const OFFLINE_FALLBACK_ACCOUNTS: OfflineAccountSeed[] = [
   { id: 'usr-absa', name: 'Nokulunga', role: 'Operator', assignedBranch: 'Absa Towers', email: 'towers@laundrylab.com', password: 'Towers@2026' },
   { id: 'usr-encore', name: 'Smiso', role: 'Operator', assignedBranch: 'The Encore', email: 'encore@laundrylab.com', password: 'Encore@2026' },
   { id: 'usr-zuri', name: 'Ntombi', role: 'Operator', assignedBranch: 'Zuri', email: 'zuri@laundrylab.com', password: 'Zuri@2026' },
@@ -22,16 +34,31 @@ export const ACCOUNTS: UserAccount[] = [
 
 export interface LoginResult {
   success: boolean;
+  user?: UserAccount;
   error?: string;
   isLocked?: boolean;
+}
+
+export interface ActionResult<T = UserAccount> {
+  success: boolean;
+  error?: string;
+  account?: T;
 }
 
 interface AuthContextType {
   currentUser: UserAccount | null;
   sessionToken: string | null;
+  accounts: UserAccount[];
+  activeSessions: StaffSessionInfo[];
+  accountsLoading: boolean;
+  accountsError: string | null;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
   forceUnlockBranch: (email: string) => Promise<boolean>;
+  refreshAccounts: () => Promise<void>;
+  createAccount: (payload: AccountUpsertPayload) => Promise<ActionResult>;
+  updateAccount: (accountId: string, payload: Partial<AccountUpsertPayload>) => Promise<ActionResult>;
+  deleteAccount: (accountId: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -56,6 +83,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('laundrylab_session_token_v4') || null;
   });
 
+  const [accounts, setAccounts] = useState<UserAccount[]>([]);
+  const [activeSessions, setActiveSessions] = useState<StaffSessionInfo[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsError, setAccountsError] = useState<string | null>(null);
+
+  const getOwnerHeaders = useCallback((): Record<string, string> => ({
+    'Content-Type': 'application/json',
+    'X-User-Email': currentUser?.email || '',
+    'X-Session-Token': sessionToken || '',
+  }), [currentUser?.email, sessionToken]);
+
   useEffect(() => {
     if (currentUser && sessionToken) {
       localStorage.setItem('laundrylab_auth_user_v4', JSON.stringify(currentUser));
@@ -63,8 +101,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       localStorage.removeItem('laundrylab_auth_user_v4');
       localStorage.removeItem('laundrylab_session_token_v4');
+      setAccounts([]);
+      setActiveSessions([]);
+      setAccountsError(null);
     }
   }, [currentUser, sessionToken]);
+
+  const refreshAccounts = useCallback(async () => {
+    if (!currentUser || currentUser.role !== 'Owner' || !sessionToken) return;
+    setAccountsLoading(true);
+    setAccountsError(null);
+    try {
+      const headers = getOwnerHeaders();
+      const [accRes, sessRes] = await Promise.all([
+        fetch('/api/accounts', { headers }),
+        fetch('/api/auth/sessions', { headers }),
+      ]);
+
+      if (!accRes.ok) {
+        const errData = await accRes.json().catch(() => ({}));
+        setAccountsError(errData.detail || 'Unable to load staff accounts. Please sign in again.');
+        setAccountsLoading(false);
+        return;
+      }
+
+      const accData = await accRes.json();
+      if (accData && Array.isArray(accData.accounts)) {
+        setAccounts(accData.accounts);
+      }
+
+      if (sessRes.ok) {
+        const sessData = await sessRes.json();
+        if (sessData && Array.isArray(sessData.sessions)) {
+          setActiveSessions(sessData.sessions);
+        }
+      }
+    } catch {
+      setAccountsError('Could not reach the server to load role management data.');
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, [currentUser, sessionToken, getOwnerHeaders]);
+
+  useEffect(() => {
+    if (currentUser?.role === 'Owner' && sessionToken) {
+      refreshAccounts();
+    }
+  }, [currentUser?.role, sessionToken, refreshAccounts]);
 
   // Periodic Heartbeat to maintain active session lock on this device (every 25 seconds)
   useEffect(() => {
@@ -85,7 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setSessionToken(null);
           }
         }
-      } catch (err) {
+      } catch {
         // Network blip, will retry next tick
       }
     }, 25000);
@@ -117,23 +200,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const errData = await res.json().catch(() => ({}));
         return {
           success: false,
-          error: errData.detail || 'Invalid email or password. Please try again.'
+          error: errData.detail || 'Invalid username/email or password. Please try again.'
         };
       }
 
       const data = await res.json();
       setCurrentUser(data.user);
       setSessionToken(data.sessionToken);
-      return { success: true };
-    } catch (err) {
-      // Offline fallback check against static accounts if backend unreachable
-      const found = ACCOUNTS.find(a => a.email.toLowerCase() === cleanEmail);
+      return { success: true, user: data.user };
+    } catch {
+      // Offline fallback check against static seeds only when backend is unreachable
+      const found = OFFLINE_FALLBACK_ACCOUNTS.find(a => a.email.toLowerCase() === cleanEmail);
       if (found && found.password === password) {
-        setCurrentUser(found);
+        const { password: _pw, ...safeUser } = found;
+        setCurrentUser(safeUser);
         setSessionToken('offline-local-token');
-        return { success: true };
+        return { success: true, user: safeUser };
       }
-      return { success: false, error: 'Connection failed and invalid offline credentials.' };
+      return { success: false, error: 'Connection failed and invalid credentials.' };
     }
   };
 
@@ -153,17 +237,103 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await fetch('/api/auth/admin-force-unlock', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getOwnerHeaders(),
         body: JSON.stringify({ email })
       });
+      if (res.ok) {
+        await refreshAccounts();
+      }
       return res.ok;
-    } catch (err) {
+    } catch {
       return false;
     }
   };
 
+  const createAccount = async (payload: AccountUpsertPayload): Promise<ActionResult> => {
+    try {
+      const res = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: getOwnerHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data.detail || 'Failed to create account.' };
+      }
+      if (data.account) {
+        setAccounts(prev => [...prev, data.account]);
+      } else {
+        await refreshAccounts();
+      }
+      return { success: true, account: data.account };
+    } catch {
+      return { success: false, error: 'Network error while creating account.' };
+    }
+  };
+
+  const updateAccount = async (
+    accountId: string,
+    payload: Partial<AccountUpsertPayload>
+  ): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/accounts/${encodeURIComponent(accountId)}`, {
+        method: 'PUT',
+        headers: getOwnerHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data.detail || 'Failed to update account.' };
+      }
+      if (data.account) {
+        setAccounts(prev => prev.map(a => (a.id === accountId ? data.account : a)));
+        if (currentUser && currentUser.id === accountId) {
+          setCurrentUser(data.account);
+        }
+      } else {
+        await refreshAccounts();
+      }
+      return { success: true, account: data.account };
+    } catch {
+      return { success: false, error: 'Network error while updating account.' };
+    }
+  };
+
+  const deleteAccount = async (accountId: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch(`/api/accounts/${encodeURIComponent(accountId)}`, {
+        method: 'DELETE',
+        headers: getOwnerHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data.detail || 'Failed to delete account.' };
+      }
+      setAccounts(prev => prev.filter(a => a.id !== accountId));
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Network error while deleting account.' };
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ currentUser, sessionToken, login, logout, forceUnlockBranch }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        sessionToken,
+        accounts,
+        activeSessions,
+        accountsLoading,
+        accountsError,
+        login,
+        logout,
+        forceUnlockBranch,
+        refreshAccounts,
+        createAccount,
+        updateAccount,
+        deleteAccount,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

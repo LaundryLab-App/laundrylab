@@ -16,8 +16,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   }
 
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
-    // Redirect Operators trying to access Admin to Staff
-    if (currentUser.role === 'Operator') {
+    // Redirect Operators and Supervisors trying to access Admin to Staff
+    if (currentUser.role === 'Operator' || currentUser.role === 'Supervisor') {
       return <Navigate to="/staff" replace />;
     }
     return <Navigate to="/login" replace />;

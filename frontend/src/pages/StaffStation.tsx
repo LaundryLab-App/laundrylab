@@ -58,12 +58,22 @@ export const StaffStation: React.FC = () => {
 
   // Lock branch to employee's assigned branch
   useEffect(() => {
-    if (currentUser && currentUser.role === 'Operator' && currentUser.assignedBranch !== 'All Branches') {
+    if (
+      currentUser &&
+      currentUser.role !== 'Owner' &&
+      currentUser.assignedBranch !== 'All Branches' &&
+      currentUser.assignedBranch !== 'Unassigned'
+    ) {
       setCurrentBranch(currentUser.assignedBranch as BranchName);
     }
   }, [currentUser, setCurrentBranch]);
 
-  const activeBranchName = (currentUser && currentUser.role === 'Operator' && currentUser.assignedBranch !== 'All Branches')
+  const activeBranchName = (
+    currentUser &&
+    currentUser.role !== 'Owner' &&
+    currentUser.assignedBranch !== 'All Branches' &&
+    currentUser.assignedBranch !== 'Unassigned'
+  )
     ? (currentUser.assignedBranch as BranchName)
     : currentBranch;
 
@@ -99,6 +109,25 @@ export const StaffStation: React.FC = () => {
   const pendingTotal = branchOrders
     .filter(o => !o.paymentStatus.startsWith('Paid'))
     .reduce((sum, o) => sum + o.amount, 0);
+
+  if (currentUser && currentUser.role !== 'Owner' && currentUser.assignedBranch === 'Unassigned') {
+    return (
+      <div className="app-container" style={{ maxWidth: '640px', marginTop: '48px' }}>
+        <div className="glass-card" style={{ padding: '32px', textAlign: 'center', border: '1px solid var(--warning)' }}>
+          <div style={{ display: 'inline-flex', padding: '14px', borderRadius: '14px', background: 'rgba(217, 119, 6, 0.12)', marginBottom: '16px' }}>
+            <AlertTriangle size={32} style={{ color: 'var(--warning)' }} />
+          </div>
+          <h2 style={{ margin: '0 0 8px 0' }}>No Laundromat Branch Assigned</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: '0 0 16px 0' }}>
+            Hello <strong>{currentUser.name}</strong> ({currentUser.role}), your account is not currently assigned to an active LaundryLab branch counter.
+          </p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: 0 }}>
+            Please ask the Owner to assign your account to a laundromat under <strong>Role &amp; Staff Management</strong> in the Owner Portal.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">

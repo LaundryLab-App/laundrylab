@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useLaundry, BRANCHES } from '../context/LaundryContext';
+import { useAuth } from '../context/AuthContext';
+import { RoleManagementPanel } from '../components/admin/RoleManagementPanel';
 import {
   PieChart,
   FileSpreadsheet,
@@ -28,6 +30,28 @@ import { Order, BranchName, DailyBranchRevenue, MonthlyRollover } from '../types
 
 export const AdminPortal: React.FC = () => {
   const { orders, machines, verifyProofOfPayment, rollovers, createMonthlyRollover } = useLaundry();
+  const { accounts, currentUser } = useAuth();
+
+  const [activeAdminTab, setActiveAdminTab] = useState<'overview' | 'roles'>('overview');
+
+  const liveBranchOperators = useMemo(() => {
+    const map: Record<string, string> = {};
+    const hasLoadedAccounts = accounts.length > 0;
+    for (const branch of BRANCHES) {
+      const assigned = accounts.filter(
+        acc => acc.role !== 'Owner' && acc.assignedBranch === branch.name
+      );
+      if (hasLoadedAccounts) {
+        map[branch.name] =
+          assigned.length > 0
+            ? assigned.map(acc => acc.name).join(', ')
+            : 'Unassigned';
+      } else {
+        map[branch.name] = branch.operatorName || 'Unassigned';
+      }
+    }
+    return map;
+  }, [accounts]);
 
   // Month Selection & Rollover State
   const currentMonthKey = new Date().toISOString().slice(0, 7); // e.g. "2026-10"
@@ -314,11 +338,47 @@ export const AdminPortal: React.FC = () => {
         </div>
 
         {/* Global Export */}
-        <button className="btn btn-outline" style={{ minHeight: '40px', padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }} onClick={exportMonthLedgerCSV}>
-          <FileSpreadsheet size={16} /> Export {selectedMonthName} Ledger (CSV)
+        {activeAdminTab === 'overview' && (
+          <button className="btn btn-outline" style={{ minHeight: '40px', padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }} onClick={exportMonthLedgerCSV}>
+            <FileSpreadsheet size={16} /> Export {selectedMonthName} Ledger (CSV)
+          </button>
+        )}
+      </div>
+
+      {/* Owner Portal Section Tabs */}
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '22px' }}>
+        <button
+          type="button"
+          className={`nav-btn ${activeAdminTab === 'overview' ? 'active' : ''}`}
+          onClick={() => setActiveAdminTab('overview')}
+        >
+          <PieChart size={16} /> Operations &amp; Revenue Overview
+        </button>
+        <button
+          type="button"
+          className={`nav-btn ${activeAdminTab === 'roles' ? 'active' : ''}`}
+          onClick={() => setActiveAdminTab('roles')}
+        >
+          <ShieldCheck size={16} /> Role &amp; Staff Management
+          <span
+            style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              padding: '2px 7px',
+              borderRadius: '999px',
+              background: activeAdminTab === 'roles' ? 'rgba(255,255,255,0.22)' : 'var(--mint-surface)',
+              color: activeAdminTab === 'roles' ? '#ffffff' : 'var(--brand-primary)',
+            }}
+          >
+            {accounts.length}
+          </span>
         </button>
       </div>
 
+      {activeAdminTab === 'roles' ? (
+        <RoleManagementPanel />
+      ) : (
+        <>
       {/* Monthly Scoping & Rollover Control Bar */}
       <div className="glass-card" style={{ marginBottom: '24px', padding: '16px 20px', background: 'linear-gradient(135deg, rgba(37,99,235,0.06) 0%, rgba(16,185,129,0.06) 100%)', border: '1.5px solid var(--border-color)', borderRadius: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
@@ -986,8 +1046,8 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '6px', marginBottom: '14px' }}>
-                    <User size={13} style={{ color: 'var(--primary-light)' }} />
-                    <span>Station Operator: <strong>{branch.operatorName || 'Unassigned'}</strong></span>
+                    <User size={13} style={{ color: 'var(--brand-primary)' }} />
+                    <span>Station Operator: <strong>{liveBranchOperators[branch.name] || 'Unassigned'}</strong></span>
                   </div>
 
                   {/* Payment Breakdown Box */}
@@ -1329,13 +1389,15 @@ export const AdminPortal: React.FC = () => {
           </div>
         );
       })()}
+        </>
+      )}
 
       {/* POP Modal (Owner Verification Enabled) */}
       <ProofOfPaymentModal
         isOpen={!!selectedPopOrder}
         order={selectedPopOrder}
         onClose={() => setSelectedPopOrder(null)}
-        staffName="Mpho (Owner)"
+        staffName={currentUser?.name || 'Mpho (Owner)'}
         canVerify={true}
       />
 

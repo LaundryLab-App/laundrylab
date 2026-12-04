@@ -305,3 +305,101 @@ def clear_session(email: str) -> bool:
 def get_all_active_sessions() -> List[Dict[str, Any]]:
     return list(IN_MEMORY_SESSIONS.values())
 
+ACCOUNTS_FILE = os.path.join(os.path.dirname(__file__), "staff_accounts.json")
+
+DEFAULT_ACCOUNTS: List[Dict[str, Any]] = [
+    {"id": "usr-absa", "name": "Nokulunga", "role": "Operator", "assignedBranch": "Absa Towers", "email": "towers@laundrylab.com", "password": "Towers@2026"},
+    {"id": "usr-encore", "name": "Smiso", "role": "Operator", "assignedBranch": "The Encore", "email": "encore@laundrylab.com", "password": "Encore@2026"},
+    {"id": "usr-zuri", "name": "Ntombi", "role": "Operator", "assignedBranch": "Zuri", "email": "zuri@laundrylab.com", "password": "Zuri@2026"},
+    {"id": "usr-nala", "name": "Nokulunga", "role": "Operator", "assignedBranch": "Nala", "email": "nala@laundrylab.com", "password": "Nala@2026"},
+    {"id": "usr-anthem", "name": "Unassigned", "role": "Operator", "assignedBranch": "The Anthem", "email": "anthem@laundrylab.com", "password": "Anthem@2026"},
+    {"id": "usr-benchmark", "name": "Olga", "role": "Operator", "assignedBranch": "The Benchmark", "email": "benchmark@laundrylab.com", "password": "Benchmark@2026"},
+    {"id": "usr-admin", "name": "Mpho (Owner)", "role": "Owner", "assignedBranch": "All Branches", "email": "mpho@laundylab.com", "password": "Mpho@2026"},
+]
+
+def sanitize_account(acc: Dict[str, Any]) -> Dict[str, Any]:
+    """Returns public-safe account fields without exposing passwords."""
+    return {
+        "id": acc.get("id", ""),
+        "name": acc.get("name", ""),
+        "role": acc.get("role", "Operator"),
+        "assignedBranch": acc.get("assignedBranch", "Unassigned"),
+        "email": acc.get("email", ""),
+    }
+
+def fetch_accounts() -> List[Dict[str, Any]]:
+    results: List[Dict[str, Any]] = []
+    if os.path.exists(ACCOUNTS_FILE):
+        try:
+            with open(ACCOUNTS_FILE, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list) and loaded:
+                    results = loaded
+        except Exception as e:
+            print(f"Error reading accounts file: {e}")
+
+    if not results:
+        try:
+            url = f"{SUPABASE_URL}/rest/v1/shift_reconciliations?notes=like.STAFF_ACCOUNTS*&order=created_at.desc&limit=1"
+            r = requests.get(url, headers=HEADERS, timeout=8)
+            if r.status_code == 200:
+                rows = r.json()
+                for row in rows:
+                    notes_str = row.get("notes") or ""
+                    if notes_str.startswith("STAFF_ACCOUNTS:"):
+                        raw_json = notes_str.split(":", 1)[1]
+                        parsed = json.loads(raw_json)
+                        if isinstance(parsed, list) and parsed:
+                            results = parsed
+                            break
+        except Exception as e:
+            print(f"Error fetching accounts snapshot from Supabase: {e}")
+
+    if not results:
+        results = [dict(a) for a in DEFAULT_ACCOUNTS]
+
+    if not os.path.exists(ACCOUNTS_FILE):
+        try:
+            with open(ACCOUNTS_FILE, "w", encoding="utf-8") as f:
+                json.dump(results, f, indent=2)
+        except Exception:
+            pass
+
+    return results
+
+def save_accounts(accounts: List[Dict[str, Any]], updated_by: str = "Mpho (Owner)") -> bool:
+    try:
+        with open(ACCOUNTS_FILE, "w", encoding="utf-8") as f:
+            json.dump(accounts, f, indent=2)
+    except Exception as e:
+        print(f"Error saving local accounts file: {e}")
+
+    try:
+        create_reconciliation({
+            "branch": "All Branches",
+            "operatorName": updated_by,
+            "speedpointCashTotal": 0,
+            "eftPayshapTotal": 0,
+            "pendingTotal": 0,
+            "ordersCount": len(accounts),
+            "notes": f"STAFF_ACCOUNTS:{json.dumps(accounts)}",
+        })
+    except Exception as e:
+        print(f"Error backing up accounts to Supabase: {e}")
+    return True
+
+def find_account_by_login(identifier: str) -> Optional[Dict[str, Any]]:
+    clean = identifier.lower().strip()
+    if not clean:
+        return None
+    for acc in fetch_accounts():
+        if str(acc.get("email", "")).lower().strip() == clean:
+            return acc
+    return None
+
+def find_account_by_id(account_id: str) -> Optional[Dict[str, Any]]:
+    for acc in fetch_accounts():
+        if str(acc.get("id", "")) == str(account_id):
+            return acc
+    return None
+

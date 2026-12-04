@@ -12,7 +12,14 @@ export interface User {
   id: string;
   name: string;
   role: Role;
-  assignedBranch: BranchName | 'All Branches';
+  assignedBranch: BranchName | 'All Branches' | 'Unassigned';
+}
+
+export interface StaffSessionInfo {
+  email: string;
+  deviceName: string;
+  isActive: boolean;
+  lastHeartbeat?: string;
 }
 
 export type MachineStatus = 'Available' | 'In Use' | 'Cycle Completed' | 'Maintenance';

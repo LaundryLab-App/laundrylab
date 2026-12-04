@@ -49,7 +49,7 @@ export const Navbar: React.FC = () => {
 
       <div className="nav-links">
         {/* Employee Only Link */}
-        {currentUser.role === 'Operator' && (
+        {(currentUser.role === 'Operator' || currentUser.role === 'Supervisor') && (
           <NavLink 
             to="/staff" 
             className={({ isActive }) => `nav-btn ${isActive ? 'active' : ''}`}
@@ -80,11 +80,11 @@ export const Navbar: React.FC = () => {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {/* Branch indicator / lock */}
-        {currentUser.role === 'Operator' && (
+        {(currentUser.role === 'Operator' || currentUser.role === 'Supervisor') && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Building2 size={16} style={{ color: 'var(--text-muted)' }} />
-            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--primary-light)', background: 'var(--bg-input)', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-              {currentUser.assignedBranch} (Locked)
+            <span style={{ fontSize: '13px', fontWeight: 700, color: currentUser.assignedBranch === 'Unassigned' ? 'var(--warning)' : 'var(--primary-light)', background: 'var(--bg-input)', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+              {currentUser.assignedBranch === 'Unassigned' ? 'No Branch Assigned' : `${currentUser.assignedBranch} (Locked)`}
             </span>
           </div>
         )}
